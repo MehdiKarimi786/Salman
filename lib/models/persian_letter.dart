@@ -2,6 +2,7 @@ class PersianLetter {
   final String id;
   final String name;
   final String transliteration;
+  final String spokenFallback;
   final String soundHint;
   final String isolated;
   final String initial;
@@ -13,13 +14,14 @@ class PersianLetter {
     required this.id,
     required this.name,
     required this.transliteration,
+    String? spokenFallback,
     required this.soundHint,
     required this.isolated,
     required this.initial,
     required this.medial,
     required this.finalForm,
     this.isNonConnector = false,
-  });
+  }) : spokenFallback = spokenFallback ?? transliteration;
 
   String getForm(LetterPosition position) {
     switch (position) {

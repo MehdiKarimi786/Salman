@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import '../data/persian_alphabet.dart';
 import '../models/letter_guide.dart';
 import '../models/persian_letter.dart';
+import '../services/letter_speaker.dart';
 import '../widgets/tracing_canvas.dart';
 
 class ExerciseScreen extends StatefulWidget {
@@ -13,7 +13,7 @@ class ExerciseScreen extends StatefulWidget {
 }
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
-  final FlutterTts _tts = FlutterTts();
+  final LetterSpeaker _speaker = createLetterSpeaker();
   final GuidedTracingController _guidedController = GuidedTracingController();
   int _currentIndex = 0;
   LetterPosition _selectedPosition = LetterPosition.isolated;
@@ -32,7 +32,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   void initState() {
     super.initState();
-    _initTts();
+    _initSpeaker();
     _guidedController.onCompleted = _handleGuidedCompleted;
     _guidedController.addListener(_onGuidedChanged);
   }
@@ -58,26 +58,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       );
   }
 
-  Future<void> _initTts() async {
-    await _tts.setLanguage('fa-IR');
-    await _tts.setSpeechRate(0.45);
-    await _tts.setPitch(1.0);
-    _tts.setCompletionHandler(() {
+  Future<void> _initSpeaker() async {
+    _speaker.onStart = () {
+      if (mounted) setState(() => _isSpeaking = true);
+    };
+    _speaker.onComplete = () {
       if (mounted) setState(() => _isSpeaking = false);
-    });
+    };
+    await _speaker.init();
   }
 
   Future<void> _speakCurrentLetter() async {
-    setState(() => _isSpeaking = true);
-    await _tts.stop();
-    await _tts.speak(_currentLetter.name);
+    await _speaker.speak(_currentLetter);
   }
 
   @override
   void dispose() {
     _guidedController.removeListener(_onGuidedChanged);
     _guidedController.dispose();
-    _tts.stop();
+    _speaker.dispose();
     super.dispose();
   }
 
@@ -303,7 +302,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                         ),
                       ),
                       IconButton.filledTonal(
-                        tooltip: 'Listen to pronunciation',
+                        tooltip: _speaker.hasPersianVoice
+                            ? 'Listen to pronunciation'
+                            : 'Listen to pronunciation (phonetic voice)',
                         onPressed: _speakCurrentLetter,
                         icon: Icon(
                           _isSpeaking ? Icons.graphic_eq : Icons.volume_up_rounded,
