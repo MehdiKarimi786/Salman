@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import '../data/persian_alphabet.dart';
+import '../models/letter_guide.dart';
 import '../models/persian_letter.dart';
 import '../widgets/tracing_canvas.dart';
 
@@ -13,6 +14,7 @@ class ExerciseScreen extends StatefulWidget {
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
   final FlutterTts _tts = FlutterTts();
+  final GuidedTracingController _guidedController = GuidedTracingController();
   int _currentIndex = 0;
   LetterPosition _selectedPosition = LetterPosition.isolated;
   final List<List<Offset>> _strokes = [];
@@ -20,14 +22,40 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   final double _penWidth = 14.0;
   final Set<String> _completedForms = {};
   bool _isSpeaking = false;
+  bool _guidedMode = true;
 
   PersianLetter get _currentLetter => persianAlphabet[_currentIndex];
   String get _currentKey => '${_currentIndex}_${_selectedPosition.name}';
+  bool get _hasActiveDrawing =>
+      _guidedMode ? _guidedController.hasProgress : _strokes.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _initTts();
+    _guidedController.onCompleted = _handleGuidedCompleted;
+    _guidedController.addListener(_onGuidedChanged);
+  }
+
+  void _onGuidedChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _handleGuidedCompleted() {
+    if (!mounted) return;
+    setState(() => _completedForms.add(_currentKey));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Great job! ${_currentLetter.transliteration} (${_selectedPosition.englishLabel}) completed!',
+          ),
+          backgroundColor: Colors.teal.shade700,
+          duration: const Duration(milliseconds: 1400),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   Future<void> _initTts() async {
@@ -47,16 +75,23 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   @override
   void dispose() {
+    _guidedController.removeListener(_onGuidedChanged);
+    _guidedController.dispose();
     _tts.stop();
     super.dispose();
   }
 
   void _clearCanvas() {
-    setState(() => _strokes.clear());
+    setState(() {
+      _strokes.clear();
+      _guidedController.clear(notify: false);
+    });
   }
 
   void _undoLastStroke() {
-    if (_strokes.isNotEmpty) {
+    if (_guidedMode) {
+      _guidedController.undo();
+    } else if (_strokes.isNotEmpty) {
       setState(() => _strokes.removeLast());
     }
   }
@@ -78,6 +113,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     setState(() {
       _currentIndex = index;
       _strokes.clear();
+      _guidedController.clear(notify: false);
       if (!_currentLetter.supportsPosition(_selectedPosition)) {
         _selectedPosition = LetterPosition.isolated;
       }
@@ -306,6 +342,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   setState(() {
                     _selectedPosition = newSelection.first;
                     _strokes.clear();
+                    _guidedController.clear(notify: false);
                   });
                 },
               ),
@@ -323,13 +360,30 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   ),
                   Row(
                     children: [
+                      FilterChip(
+                        label: const Text('Guided', style: TextStyle(fontSize: 12)),
+                        avatar: Icon(
+                          _guidedMode ? Icons.auto_fix_high_rounded : Icons.brush_rounded,
+                          size: 16,
+                        ),
+                        selected: _guidedMode,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (value) {
+                          setState(() {
+                            _guidedMode = value;
+                            _strokes.clear();
+                            _guidedController.clear(notify: false);
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 4),
                       IconButton(
                         tooltip: 'Undo last stroke',
-                        onPressed: _strokes.isEmpty ? null : _undoLastStroke,
+                        onPressed: _hasActiveDrawing ? _undoLastStroke : null,
                         icon: const Icon(Icons.undo),
                       ),
                       TextButton.icon(
-                        onPressed: _strokes.isEmpty ? null : _markCompleted,
+                        onPressed: _hasActiveDrawing ? _markCompleted : null,
                         icon: const Icon(Icons.check),
                         label: const Text('Done'),
                       ),
@@ -337,6 +391,20 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   ),
                 ],
               ),
+              if (_guidedMode) ...[
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: _guidedController.progressFraction,
+                    minHeight: 5,
+                    backgroundColor: Colors.grey.shade200,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      _guidedController.isCompleted ? Colors.green.shade600 : _penColor,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Expanded(
                 child: TracingCanvas(
@@ -345,6 +413,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   strokes: _strokes,
                   strokeColor: _penColor,
                   strokeWidth: _penWidth,
+                  guidedMode: _guidedMode,
+                  guidedController: _guidedController,
                   onStrokeStart: (pos) => setState(() => _strokes.add([pos])),
                   onStrokeUpdate: (pos) => setState(() => _strokes.last.add(pos)),
                 ),
