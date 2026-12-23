@@ -43,18 +43,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   void _handleGuidedCompleted() {
     if (!mounted) return;
     setState(() => _completedForms.add(_currentKey));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Great job! ${_currentLetter.transliteration} (${_selectedPosition.englishLabel}) completed!',
-          ),
-          backgroundColor: Colors.teal.shade700,
-          duration: const Duration(milliseconds: 1400),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 
   Future<void> _initSpeaker() async {
