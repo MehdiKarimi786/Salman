@@ -27,8 +27,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   PersianLetter get _currentLetter => persianAlphabet[_currentIndex];
   String get _currentKey => '${_currentIndex}_${_selectedPosition.name}';
-  bool get _hasActiveDrawing =>
-      _guidedMode ? _guidedController.hasProgress : _strokes.isNotEmpty;
 
   @override
   void initState() {
@@ -86,27 +84,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       _strokes.clear();
       _guidedController.clear(notify: false);
     });
-  }
-
-  void _undoLastStroke() {
-    if (_guidedMode) {
-      _guidedController.undo();
-    } else if (_strokes.isNotEmpty) {
-      setState(() => _strokes.removeLast());
-    }
-  }
-
-  void _markCompleted() {
-    setState(() => _completedForms.add(_currentKey));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Marked ${_currentLetter.transliteration} (${_selectedPosition.englishLabel}) as practiced!',
-        ),
-        duration: const Duration(seconds: 1),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   List<LetterPosition> _supportedPositionsFor(PersianLetter letter) {
@@ -401,36 +378,21 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                       _colorDot(Colors.black87),
                     ],
                   ),
-                  Row(
-                    children: [
-                      FilterChip(
-                        label: const Text('Guided', style: TextStyle(fontSize: 12)),
-                        avatar: Icon(
-                          _guidedMode ? Icons.auto_fix_high_rounded : Icons.brush_rounded,
-                          size: 16,
-                        ),
-                        selected: _guidedMode,
-                        visualDensity: VisualDensity.compact,
-                        onSelected: (value) {
-                          setState(() {
-                            _guidedMode = value;
-                            _strokes.clear();
-                            _guidedController.clear(notify: false);
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        tooltip: 'Undo last stroke',
-                        onPressed: _hasActiveDrawing ? _undoLastStroke : null,
-                        icon: const Icon(Icons.undo),
-                      ),
-                      TextButton.icon(
-                        onPressed: _hasActiveDrawing ? _markCompleted : null,
-                        icon: const Icon(Icons.check),
-                        label: const Text('Done'),
-                      ),
-                    ],
+                  FilterChip(
+                    label: const Text('Guided', style: TextStyle(fontSize: 12)),
+                    avatar: Icon(
+                      _guidedMode ? Icons.auto_fix_high_rounded : Icons.brush_rounded,
+                      size: 16,
+                    ),
+                    selected: _guidedMode,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (value) {
+                      setState(() {
+                        _guidedMode = value;
+                        _strokes.clear();
+                        _guidedController.clear(notify: false);
+                      });
+                    },
                   ),
                 ],
               ),
