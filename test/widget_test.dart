@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:salman/config/about_info.dart';
+import 'package:salman/data/persian_alphabet.dart';
 import 'package:salman/main.dart';
 import 'package:salman/models/persian_letter.dart';
 
@@ -9,6 +12,16 @@ void main() {
     await tester.pumpWidget(const SalmanApp());
     expect(find.text('Salman'), findsOneWidget);
     expect(find.textContaining('Alef'), findsOneWidget);
+    expect(find.text('Guided'), findsNothing);
+    expect(find.text('Final آخر'), findsOneWidget);
+  });
+
+  test('All 32 Persian letters have bundled neural audio MP3s', () {
+    for (final letter in persianAlphabet) {
+      final file = File('assets/${letter.audioAssetPath}');
+      expect(file.existsSync(), isTrue, reason: 'Missing audio asset for ${letter.id}');
+      expect(file.lengthSync(), greaterThan(0), reason: 'Empty audio asset for ${letter.id}');
+    }
   });
 
   testWidgets('About screen opens from app bar and shows author info', (WidgetTester tester) async {

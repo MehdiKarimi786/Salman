@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/persian_letter.dart';
@@ -9,7 +12,7 @@ abstract class LetterSpeaker {
   VoidCallback? onComplete;
   ValueChanged<String>? onError;
 
-  /// Whether a native Persian (`fa` / `fa-IR`) TTS voice is available.
+  /// Whether a native Persian (`fa` / `fa-IR`) voice or audio recording is available.
   bool get hasPersianVoice;
 
   Future<void> init();
@@ -18,4 +21,94 @@ abstract class LetterSpeaker {
   void dispose();
 }
 
-LetterSpeaker createLetterSpeaker() => impl.createPlatformLetterSpeaker();
+/// Plays bundled Persian neural TTS recordings (`assets/audio/<id>.mp3`) and
+/// falls back to the platform TTS speaker only if asset playback fails.
+class _AssetLetterSpeaker extends LetterSpeaker {
+  _AssetLetterSpeaker(this._fallback);
+
+  final LetterSpeaker _fallback;
+  AudioPlayer? _player;
+  StreamSubscription<void>? _completeSub;
+  bool _initialized = false;
+  bool _audioAvailable = true;
+  bool _disposed = false;
+  int _playToken = 0;
+
+  @override
+  bool get hasPersianVoice => _audioAvailable || _fallback.hasPersianVoice;
+
+  @override
+  Future<void> init() async {
+    if (_initialized || _disposed) return;
+    _initialized = true;
+
+    _fallback.onStart = () => onStart?.call();
+    _fallback.onComplete = () => onComplete?.call();
+    _fallback.onError = (msg) => onError?.call(msg);
+
+    try {
+      final player = AudioPlayer();
+      await player.setReleaseMode(ReleaseMode.stop);
+      _completeSub = player.onPlayerComplete.listen((_) {
+        if (!_disposed) {
+          onComplete?.call();
+        }
+      });
+      _player = player;
+    } catch (_) {
+      _audioAvailable = false;
+    }
+
+    await _fallback.init();
+  }
+
+  @override
+  Future<void> speak(PersianLetter letter) async {
+    if (_disposed) return;
+    if (!_initialized) {
+      await init();
+    }
+
+    final token = ++_playToken;
+    final player = _player;
+    if (_audioAvailable && player != null) {
+      try {
+        onStart?.call();
+        await player.stop();
+        if (_disposed || token != _playToken) return;
+        await player.play(AssetSource(letter.audioAssetPath));
+        return;
+      } catch (_) {
+        // Fall through to platform TTS if asset playback fails.
+      }
+    }
+
+    if (_disposed || token != _playToken) return;
+    await _fallback.speak(letter);
+  }
+
+  @override
+  Future<void> stop() async {
+    _playToken++;
+    try {
+      await _player?.stop();
+    } catch (_) {}
+    await _fallback.stop();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _playToken++;
+    _completeSub?.cancel();
+    _completeSub = null;
+    try {
+      _player?.dispose();
+    } catch (_) {}
+    _player = null;
+    _fallback.dispose();
+  }
+}
+
+LetterSpeaker createLetterSpeaker() =>
+    _AssetLetterSpeaker(impl.createPlatformLetterSpeaker());

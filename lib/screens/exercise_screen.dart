@@ -23,7 +23,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   final double _penWidth = 14.0;
   final Set<String> _completedForms = {};
   bool _isSpeaking = false;
-  bool _guidedMode = true;
 
   PersianLetter get _currentLetter => persianAlphabet[_currentIndex];
   String get _currentKey => '${_currentIndex}_${_selectedPosition.name}';
@@ -339,7 +338,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                     value: pos,
                     enabled: enabled,
                     label: Text(
-                      '${pos.englishLabel}${pos.persianLabel}',
+                      '${pos.englishLabel} ${pos.persianLabel}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 12),
                     ),
@@ -356,48 +355,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               ),
               const SizedBox(height: 12),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      _colorDot(Colors.teal.shade700),
-                      _colorDot(Colors.indigo.shade700),
-                      _colorDot(Colors.deepOrange.shade700),
-                      _colorDot(Colors.black87),
-                    ],
-                  ),
-                  FilterChip(
-                    label: const Text('Guided', style: TextStyle(fontSize: 12)),
-                    avatar: Icon(
-                      _guidedMode ? Icons.auto_fix_high_rounded : Icons.brush_rounded,
-                      size: 16,
-                    ),
-                    selected: _guidedMode,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (value) {
-                      setState(() {
-                        _guidedMode = value;
-                        _strokes.clear();
-                        _guidedController.clear(notify: false);
-                      });
-                    },
-                  ),
+                  _colorDot(Colors.teal.shade700),
+                  _colorDot(Colors.indigo.shade700),
+                  _colorDot(Colors.deepOrange.shade700),
+                  _colorDot(Colors.black87),
                 ],
               ),
-              if (_guidedMode) ...[
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: _guidedController.progressFraction,
-                    minHeight: 5,
-                    backgroundColor: Colors.grey.shade200,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      _guidedController.isCompleted ? Colors.green.shade600 : _penColor,
-                    ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: _guidedController.progressFraction,
+                  minHeight: 5,
+                  backgroundColor: Colors.grey.shade200,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    _guidedController.isCompleted ? Colors.green.shade600 : _penColor,
                   ),
                 ),
-              ],
+              ),
               const SizedBox(height: 8),
               Expanded(
                 child: TracingCanvas(
@@ -406,7 +382,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   strokes: _strokes,
                   strokeColor: _penColor,
                   strokeWidth: _penWidth,
-                  guidedMode: _guidedMode,
+                  guidedMode: true,
                   guidedController: _guidedController,
                   onStrokeStart: (pos) => setState(() => _strokes.add([pos])),
                   onStrokeUpdate: (pos) => setState(() => _strokes.last.add(pos)),

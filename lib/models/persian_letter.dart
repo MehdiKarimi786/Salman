@@ -42,6 +42,9 @@ class PersianLetter {
     return 'assets/letters/${id}_${position.fileSuffix}.svg';
   }
 
+  /// Asset path relative to `assets/` for [AssetSource] playback.
+  String get audioAssetPath => 'audio/$id.mp3';
+
   bool supportsPosition(LetterPosition position) {
     if (!isNonConnector) return true;
     return position == LetterPosition.isolated ||
