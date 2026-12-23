@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
-  <path d="M 244 152 C 218 134, 176 146, 176 178 C 176 206, 208 218, 250 208 C 188 228, 134 258, 134 302 C 134 342, 182 356, 248 346 C 266 344, 280 338, 290 330" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="210" cy="102" r="10.5" fill="#CFD8DC" />
-  <circle cx="274" cy="146" r="14" fill="#00897B" />
-  <path d="M 270.8 142.5 L 274 139.5 L 274 152.5 M 270.8 152.5 L 277.5 152.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 148 164 C 138 194, 146 218, 168 232" fill="none" stroke="#00897B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-  <polygon points="160.7,234.2 174.7,238 169.4,224.5" fill="#00897B" />
-  <circle cx="210" cy="64" r="13" fill="#FF7043" />
-  <path d="M 206.4 61 C 206.4 57.2, 213.6 57.2, 213.6 61.6 C 213.6 64.6, 209.2 67, 206.2 70.2 L 213.8 70.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 244 210 C 218 194, 180 206, 180 236 C 180 264, 212 274, 252 264 C 192 278, 142 300, 142 336 C 142 370, 186 380, 248 370 C 266 367, 280 361, 290 352" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="212" cy="160" r="10.5" fill="#CFD8DC" />
+  <circle cx="274" cy="204" r="14" fill="#00897B" />
+  <path d="M 270.8 200.5 L 274 197.5 L 274 210.5 M 270.8 210.5 L 277.5 210.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 156 208 C 146 232, 148 252, 162 266" fill="none" stroke="#00897B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="154.7,267.8 168.4,272.4 163.9,258.6" fill="#00897B" />
+  <circle cx="212" cy="122" r="13" fill="#FF7043" />
+  <path d="M 208.4 119 C 208.4 115.2, 215.6 115.2, 215.6 119.6 C 215.6 122.6, 211.2 125, 208.2 128.2 L 215.8 128.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
