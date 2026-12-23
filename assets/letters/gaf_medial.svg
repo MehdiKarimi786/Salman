@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <path d="M 326 270 L 254 270 C 242 270, 232 214, 212 138 C 232 214, 240 270, 206 270 L 78 270" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 260 98 L 212 138" fill="none" stroke="#CFD8DC" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 250 64 L 202 104" fill="none" stroke="#CFD8DC" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="358" cy="270" r="14" fill="#00897B" />
+  <path d="M 354.8 266.5 L 358 263.5 L 358 276.5 M 354.8 276.5 L 361.5 276.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 308 302 L 118 302" fill="none" stroke="#00897B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="122,295.5 109,302 122,308.5" fill="#00897B" />
+  <circle cx="290" cy="94" r="13" fill="#FF7043" />
+  <path d="M 286.4 91 C 286.4 87.2, 293.6 87.2, 293.6 91.6 C 293.6 94.6, 289.2 97, 286.2 100.2 L 293.8 100.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 284 118 L 246 150" fill="none" stroke="#FF7043" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="245,142.4 239,155.7 253.2,152.5" fill="#FF7043" />
+  <circle cx="272" cy="50" r="13" fill="#5C6BC0" />
+  <path d="M 268.6 45.8 C 270 43.2, 275.6 43.5, 275.6 47.2 C 275.6 49.6, 273.4 50, 271.2 50 C 273.8 50, 275.8 50.8, 275.8 53.2 C 275.8 56.8, 269.8 57, 268.4 54.4" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

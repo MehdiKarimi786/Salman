@@ -1,4 +1,5 @@
 class PersianLetter {
+  final String id;
   final String name;
   final String transliteration;
   final String soundHint;
@@ -9,6 +10,7 @@ class PersianLetter {
   final bool isNonConnector;
 
   const PersianLetter({
+    required this.id,
     required this.name,
     required this.transliteration,
     required this.soundHint,
@@ -31,15 +33,25 @@ class PersianLetter {
         return finalForm;
     }
   }
+
+  String getSvgAssetPath(LetterPosition position) {
+    return 'assets/letters/${id}_${position.fileSuffix}.svg';
+  }
+
+  bool supportsPosition(LetterPosition position) {
+    if (!isNonConnector) return true;
+    return position == LetterPosition.isolated || position == LetterPosition.finalPos;
+  }
 }
 
 enum LetterPosition {
-  isolated('Isolated', 'تنها'),
-  initial('Initial', 'اول'),
-  medial('Medial', 'وسط'),
-  finalPos('Final', 'آخر');
+  isolated('Isolated', 'تنها', 'isolated'),
+  initial('Initial', 'اول', 'initial'),
+  medial('Medial', 'وسط', 'medial'),
+  finalPos('Final', 'آخر', 'final');
 
   final String englishLabel;
   final String persianLabel;
-  const LetterPosition(this.englishLabel, this.persianLabel);
+  final String fileSuffix;
+  const LetterPosition(this.englishLabel, this.persianLabel, this.fileSuffix);
 }

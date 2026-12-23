@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'screens/exercise_screen.dart';
 
 void main() {
@@ -15,6 +16,7 @@ class SalmanApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        fontFamily: GoogleFonts.vazirmatn().fontFamily,
         useMaterial3: true,
       ),
       home: const ExerciseScreen(),

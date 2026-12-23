@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import '../data/persian_alphabet.dart';
 import '../models/persian_letter.dart';
 import '../widgets/tracing_canvas.dart';
@@ -11,35 +12,57 @@ class ExerciseScreen extends StatefulWidget {
 }
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
+  final FlutterTts _tts = FlutterTts();
   int _currentIndex = 0;
   LetterPosition _selectedPosition = LetterPosition.isolated;
   final List<List<Offset>> _strokes = [];
   Color _penColor = Colors.teal.shade700;
   final double _penWidth = 14.0;
   final Set<String> _completedForms = {};
+  bool _isSpeaking = false;
 
   PersianLetter get _currentLetter => persianAlphabet[_currentIndex];
-
   String get _currentKey => '${_currentIndex}_${_selectedPosition.name}';
 
-  void _clearCanvas() {
-    setState(() {
-      _strokes.clear();
+  @override
+  void initState() {
+    super.initState();
+    _initTts();
+  }
+
+  Future<void> _initTts() async {
+    await _tts.setLanguage('fa-IR');
+    await _tts.setSpeechRate(0.45);
+    await _tts.setPitch(1.0);
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _isSpeaking = false);
     });
+  }
+
+  Future<void> _speakCurrentLetter() async {
+    setState(() => _isSpeaking = true);
+    await _tts.stop();
+    await _tts.speak(_currentLetter.name);
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  void _clearCanvas() {
+    setState(() => _strokes.clear());
   }
 
   void _undoLastStroke() {
     if (_strokes.isNotEmpty) {
-      setState(() {
-        _strokes.removeLast();
-      });
+      setState(() => _strokes.removeLast());
     }
   }
 
   void _markCompleted() {
-    setState(() {
-      _completedForms.add(_currentKey);
-    });
+    setState(() => _completedForms.add(_currentKey));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -55,7 +78,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     setState(() {
       _currentIndex = index;
       _strokes.clear();
+      if (!_currentLetter.supportsPosition(_selectedPosition)) {
+        _selectedPosition = LetterPosition.isolated;
+      }
     });
+    _speakCurrentLetter();
   }
 
   void _nextLetter() {
@@ -148,6 +175,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   Widget build(BuildContext context) {
     final isWideScreen = MediaQuery.of(context).size.width >= 840;
     final activeCharacter = _currentLetter.getForm(_selectedPosition);
+    final svgPath = _currentLetter.getSvgAssetPath(_selectedPosition);
     final isDone = _completedForms.contains(_currentKey);
 
     return Scaffold(
@@ -171,17 +199,12 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         child: isWideScreen
             ? Row(
                 children: [
-                  SizedBox(
-                    width: 280,
-                    child: _buildSidebarList(),
-                  ),
+                  SizedBox(width: 280, child: _buildSidebarList()),
                   const VerticalDivider(width: 1),
-                  Expanded(
-                    child: _buildPracticeArea(activeCharacter, isDone),
-                  ),
+                  Expanded(child: _buildPracticeArea(activeCharacter, svgPath, isDone)),
                 ],
               )
-            : _buildPracticeArea(activeCharacter, isDone),
+            : _buildPracticeArea(activeCharacter, svgPath, isDone),
       ),
     );
   }
@@ -210,7 +233,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     );
   }
 
-  Widget _buildPracticeArea(String activeCharacter, bool isDone) {
+  Widget _buildPracticeArea(String activeCharacter, String svgPath, bool isDone) {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
@@ -218,7 +241,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
-              // Letter header card
               Card(
                 elevation: 0,
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -227,21 +249,32 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${_currentLetter.transliteration} (${_currentLetter.name})',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          Text(
-                            'Sound: ${_currentLetter.soundHint}',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_currentLetter.transliteration} (${_currentLetter.name})',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                            Text(
+                              'Sound: ${_currentLetter.soundHint}',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
                       ),
+                      IconButton.filledTonal(
+                        tooltip: 'Listen to pronunciation',
+                        onPressed: _speakCurrentLetter,
+                        icon: Icon(
+                          _isSpeaking ? Icons.graphic_eq : Icons.volume_up_rounded,
+                          color: Colors.teal,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Chip(
                         avatar: Icon(
                           isDone ? Icons.check_circle : Icons.edit,
@@ -255,14 +288,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-
-              // Positional Form Selector (Isolated, Initial, Medial, Final)
               SegmentedButton<LetterPosition>(
                 segments: LetterPosition.values.map((pos) {
+                  final enabled = _currentLetter.supportsPosition(pos);
                   return ButtonSegment<LetterPosition>(
                     value: pos,
+                    enabled: enabled,
                     label: Text(
-                      '${pos.englishLabel}\n${pos.persianLabel}',
+                      '${pos.englishLabel}${pos.persianLabel}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 12),
                     ),
@@ -277,8 +310,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 },
               ),
               const SizedBox(height: 12),
-
-              // Pen Color & Thickness Controls
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -307,11 +338,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-
-              // Tracing Board
               Expanded(
                 child: TracingCanvas(
-                  character: activeCharacter,
+                  svgAssetPath: svgPath,
+                  fallbackCharacter: activeCharacter,
                   strokes: _strokes,
                   strokeColor: _penColor,
                   strokeWidth: _penWidth,
@@ -320,8 +350,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // Navigation & Clear Controls
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
