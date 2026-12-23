@@ -176,4 +176,40 @@ void main() {
     controller.handlePointerUp();
     expect(controller.isCompleted, isTrue);
   });
+
+  test('GuidedTracingController completes final Be bowl with right connector', () {
+    final svg = File('assets/letters/be_final.svg').readAsStringSync();
+    final guide = LetterGuide.parseSvg(svg);
+    expect(guide.strokes.length, 1);
+    expect(guide.dots.length, 1);
+
+    final controller = GuidedTracingController();
+    controller.setGuide(guide);
+
+    final pts = <Offset>[
+      const Offset(338, 270),
+      const Offset(306, 270),
+      const Offset(288, 250),
+      const Offset(286, 224),
+      const Offset(286, 202),
+      const Offset(284, 232),
+      const Offset(260, 260),
+      const Offset(215, 270),
+      const Offset(165, 270),
+      const Offset(115, 266),
+      const Offset(78, 245),
+      const Offset(64, 202),
+    ];
+    controller.handlePointerDown(pts.first);
+    for (final p in pts.skip(1)) {
+      controller.handlePointerMove(p);
+    }
+    controller.handlePointerUp();
+
+    expect(controller.inDotsPhase, isTrue);
+
+    controller.handlePointerDown(const Offset(175, 312));
+    controller.handlePointerUp();
+    expect(controller.isCompleted, isTrue);
+  });
 }
