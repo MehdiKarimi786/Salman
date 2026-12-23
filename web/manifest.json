@@ -1,0 +1,11 @@
+{
+    "name": "Salman",
+    "short_name": "Salman",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FFFFFF",
+    "theme_color": "#008080",
+    "description": "Salman - Persian Alphabet Practice App",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false
+}
