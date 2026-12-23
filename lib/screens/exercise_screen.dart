@@ -109,12 +109,18 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     );
   }
 
-  void _selectLetter(int index) {
+  List<LetterPosition> _supportedPositionsFor(PersianLetter letter) {
+    return LetterPosition.values.where(letter.supportsPosition).toList();
+  }
+
+  void _selectLetter(int index, {LetterPosition? position}) {
     setState(() {
       _currentIndex = index;
       _strokes.clear();
       _guidedController.clear(notify: false);
-      if (!_currentLetter.supportsPosition(_selectedPosition)) {
+      if (position != null && _currentLetter.supportsPosition(position)) {
+        _selectedPosition = position;
+      } else if (!_currentLetter.supportsPosition(_selectedPosition)) {
         _selectedPosition = LetterPosition.isolated;
       }
     });
@@ -122,11 +128,37 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   }
 
   void _nextLetter() {
-    _selectLetter((_currentIndex + 1) % persianAlphabet.length);
+    final positions = _supportedPositionsFor(_currentLetter);
+    final posIdx = positions.indexOf(_selectedPosition);
+    if (posIdx != -1 && posIdx < positions.length - 1) {
+      setState(() {
+        _selectedPosition = positions[posIdx + 1];
+        _strokes.clear();
+        _guidedController.clear(notify: false);
+      });
+      return;
+    }
+
+    final nextIndex = (_currentIndex + 1) % persianAlphabet.length;
+    final nextPositions = _supportedPositionsFor(persianAlphabet[nextIndex]);
+    _selectLetter(nextIndex, position: nextPositions.first);
   }
 
   void _previousLetter() {
-    _selectLetter((_currentIndex - 1 + persianAlphabet.length) % persianAlphabet.length);
+    final positions = _supportedPositionsFor(_currentLetter);
+    final posIdx = positions.indexOf(_selectedPosition);
+    if (posIdx > 0) {
+      setState(() {
+        _selectedPosition = positions[posIdx - 1];
+        _strokes.clear();
+        _guidedController.clear(notify: false);
+      });
+      return;
+    }
+
+    final prevIndex = (_currentIndex - 1 + persianAlphabet.length) % persianAlphabet.length;
+    final prevPositions = _supportedPositionsFor(persianAlphabet[prevIndex]);
+    _selectLetter(prevIndex, position: prevPositions.last);
   }
 
   void _openAlphabetDrawer() {

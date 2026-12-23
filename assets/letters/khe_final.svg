@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
-  <path d="M 332 270 L 278 270 C 266 270, 262 232, 270 198 C 236 184, 186 184, 154 200 C 196 198, 238 202, 266 204 C 214 226, 134 252, 134 300 C 134 342, 182 356, 244 348 C 262 346, 276 340, 286 332" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="212" cy="146" r="10.5" fill="#CFD8DC" />
-  <circle cx="362" cy="270" r="14" fill="#00897B" />
-  <path d="M 358.8 266.5 L 362 263.5 L 362 276.5 M 358.8 276.5 L 365.5 276.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 114 248 C 102 276, 104 310, 124 336" fill="none" stroke="#00897B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-  <polygon points="116.4,336.1 128.8,343.6 127.3,329.1" fill="#00897B" />
-  <circle cx="212" cy="108" r="13" fill="#FF7043" />
-  <path d="M 208.4 105 C 208.4 101.2, 215.6 101.2, 215.6 105.6 C 215.6 108.6, 211.2 111, 208.2 114.2 L 215.8 114.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 340 270 L 282 270 C 262 270, 244 254, 224 240 C 190 218, 158 220, 146 250 C 158 220, 190 218, 224 240 C 244 254, 262 270, 282 270 C 232 271.7, 138 289.2, 138 326 C 138 357.5, 186 367.9, 248 361 C 266 358.3, 282 353.1, 292 345.2" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="198" cy="180" r="10.5" fill="#CFD8DC" />
+  <circle cx="368" cy="270" r="14" fill="#00897B" />
+  <path d="M 364.8 266.5 L 368.0 263.5 L 368.0 276.5 M 364.8 276.5 L 371.5 276.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 118 288 C 106 312, 110 338, 128 360" fill="none" stroke="#00897B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="120.4,361.0 133.7,367.0 130.5,352.8" fill="#00897B" />
+  <circle cx="198" cy="140" r="13" fill="#FF7043" />
+  <path d="M 194.4 137.0 C 194.4 133.2, 201.6 133.2, 201.6 137.6 C 201.6 140.6, 197.2 143.0, 194.2 146.2 L 201.8 146.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
-  <path d="M 326 270 L 260 270 C 238 270, 244 234, 256 214 C 226 200, 184 200, 160 214 C 192 214, 230 218, 252 222 C 218 250, 196 270, 160 270 L 78 270" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="206" cy="158" r="10.5" fill="#CFD8DC" />
-  <circle cx="358" cy="270" r="14" fill="#00897B" />
-  <path d="M 354.8 266.5 L 358 263.5 L 358 276.5 M 354.8 276.5 L 361.5 276.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 336 270 L 308 270 C 292 270, 286 234, 268 226 C 246 218, 226 206, 208 198 C 180 186, 152 192, 142 220 C 152 192, 180 186, 208 198 C 226 206, 246 218, 268 226 C 238 232, 186 270, 138 270 L 78 270" fill="none" stroke="#CFD8DC" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="190" cy="142" r="10.5" fill="#CFD8DC" />
+  <circle cx="364" cy="270" r="14" fill="#00897B" />
+  <path d="M 360.8 266.5 L 364.0 263.5 L 364.0 276.5 M 360.8 276.5 L 367.5 276.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
   <path d="M 310 302 L 136 302" fill="none" stroke="#00897B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-  <polygon points="140,295.5 127,302 140,308.5" fill="#00897B" />
-  <circle cx="206" cy="120" r="13" fill="#FF7043" />
-  <path d="M 202.4 117 C 202.4 113.2, 209.6 113.2, 209.6 117.6 C 209.6 120.6, 205.2 123, 202.2 126.2 L 209.8 126.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="140.0,295.5 127.0,302.0 140.0,308.5" fill="#00897B" />
+  <circle cx="190" cy="102" r="13" fill="#FF7043" />
+  <path d="M 186.4 99.0 C 186.4 95.2, 193.6 95.2, 193.6 99.6 C 193.6 102.6, 189.2 105.0, 186.2 108.2 L 193.8 108.2" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
