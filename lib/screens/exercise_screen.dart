@@ -4,6 +4,7 @@ import '../models/letter_guide.dart';
 import '../models/persian_letter.dart';
 import '../services/letter_speaker.dart';
 import '../widgets/tracing_canvas.dart';
+import 'about_screen.dart';
 
 class ExerciseScreen extends StatefulWidget {
   const ExerciseScreen({super.key});
@@ -227,6 +228,15 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             tooltip: 'Browse All 32 Letters',
             onPressed: _openAlphabetDrawer,
             icon: const Icon(Icons.grid_view_rounded),
+          ),
+          IconButton(
+            tooltip: 'About Salman',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
+              );
+            },
+            icon: const Icon(Icons.info_outline_rounded),
           ),
         ],
       ),

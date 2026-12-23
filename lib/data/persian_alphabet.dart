@@ -1,7 +1,7 @@
 import '../models/persian_letter.dart';
 
 const List<PersianLetter> persianAlphabet = [
-  PersianLetter(id: 'alef', name: 'الف', transliteration: 'Alef', spokenFallback: 'Ah-lef', soundHint: 'â as in father', isolated: 'ا', initial: 'ا', medial: '‍ا', finalForm: '‍ا', isNonConnector: true),
+  PersianLetter(id: 'alef', name: 'الف', transliteration: 'Alef', spokenFallback: 'Ah-lef', soundHint: 'â as in father', isolated: 'ا', initial: 'آ', medial: '‍ا', finalForm: '‍ا', isNonConnector: true, supportsInitial: true),
   PersianLetter(id: 'be', name: 'بِ', transliteration: 'Be', spokenFallback: 'Beh', soundHint: 'b as in boy', isolated: 'ب', initial: 'ب‍', medial: '‍ب‍', finalForm: '‍ب'),
   PersianLetter(id: 'pe', name: 'پِ', transliteration: 'Pe', spokenFallback: 'Peh', soundHint: 'p as in pen', isolated: 'پ', initial: 'پ‍', medial: '‍پ‍', finalForm: '‍پ'),
   PersianLetter(id: 'te', name: 'تِ', transliteration: 'Te', spokenFallback: 'Teh', soundHint: 't as in top', isolated: 'ت', initial: 'ت‍', medial: '‍ت‍', finalForm: '‍ت'),

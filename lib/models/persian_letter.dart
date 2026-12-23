@@ -9,6 +9,7 @@ class PersianLetter {
   final String medial;
   final String finalForm;
   final bool isNonConnector;
+  final bool supportsInitial;
 
   const PersianLetter({
     required this.id,
@@ -21,6 +22,7 @@ class PersianLetter {
     required this.medial,
     required this.finalForm,
     this.isNonConnector = false,
+    this.supportsInitial = false,
   }) : spokenFallback = spokenFallback ?? transliteration;
 
   String getForm(LetterPosition position) {
@@ -42,7 +44,9 @@ class PersianLetter {
 
   bool supportsPosition(LetterPosition position) {
     if (!isNonConnector) return true;
-    return position == LetterPosition.isolated || position == LetterPosition.finalPos;
+    return position == LetterPosition.isolated ||
+        position == LetterPosition.finalPos ||
+        (supportsInitial && position == LetterPosition.initial);
   }
 }
 
