@@ -31,7 +31,7 @@ DEFAULT_OUTPUT_DIR = Path("assets/audio")
 # Uses natural Persian spellings for the letter names so the neural voice
 # articulates each letter clearly without clipping short syllables.
 LETTERS: list[tuple[str, str]] = [
-    ("alef", "اَلِف"),
+    ("alef", "الِف"),
     ("be", "بِه"),
     ("pe", "پِه"),
     ("te", "تِه"),
