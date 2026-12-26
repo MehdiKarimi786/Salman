@@ -25,4 +25,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/audio/
+    - assets/audio/words/
+    - assets/images/words/
     - assets/letters/

@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import '../models/persian_letter.dart';
+import '../models/persian_word.dart';
 import 'letter_speaker.dart';
 
 class _VoiceInfo {
@@ -100,8 +101,7 @@ class _WebLetterSpeaker extends LetterSpeaker {
     }
   }
 
-  @override
-  Future<void> speak(PersianLetter letter) async {
+  Future<void> _speakText(String persianText, String fallbackText) async {
     final synth = _synth;
     final JSAny? ctorAny = globalContext.getProperty('SpeechSynthesisUtterance'.toJS);
     if (synth == null || ctorAny == null || ctorAny.isUndefinedOrNull) {
@@ -122,7 +122,7 @@ class _WebLetterSpeaker extends LetterSpeaker {
     } catch (_) {}
 
     final bool usePersian = _persianVoice != null;
-    final String textToSpeak = usePersian ? letter.name : letter.spokenFallback;
+    final String textToSpeak = usePersian ? persianText : fallbackText;
     final JSFunction ctor = ctorAny as JSFunction;
     final JSObject utterance = ctor.callAsConstructor<JSObject>(textToSpeak.toJS);
 
@@ -184,6 +184,14 @@ class _WebLetterSpeaker extends LetterSpeaker {
     // Safety fallback in case Chrome drops the onend event.
     _safetyTimer = Timer(const Duration(seconds: 4), finish);
   }
+
+  @override
+  Future<void> speak(PersianLetter letter) =>
+      _speakText(letter.name, letter.spokenFallback);
+
+  @override
+  Future<void> speakWord(PersianWord word) =>
+      _speakText(word.vocalized, word.spokenFallback);
 
   @override
   Future<void> stop() async {

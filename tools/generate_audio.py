@@ -1,12 +1,15 @@
-"""Generate natural Persian neural TTS audio clips for all 32 alphabet letters.
+"""Generate natural Persian neural TTS audio clips for all 32 letters and 36 words.
 
 Uses Microsoft Azure/Edge Neural Persian voices via `edge-tts` (default:
 `fa-IR-DilaraNeural`, or pass `--voice fa-IR-FaridNeural` for a male voice)
-and writes one MP3 per letter into `assets/audio/<id>.mp3`.
+and writes MP3s into `assets/audio/<id>.mp3` (letters) and
+`assets/audio/words/<id>.mp3` (words).
 
 Usage:
     pip install edge-tts
     python tools/generate_audio.py
+    python tools/generate_audio.py --words
+    python tools/generate_audio.py --all
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ edge_tts.communicate.SSL_CTX.load_default_certs()
 DEFAULT_VOICE = "fa-IR-DilaraNeural"
 DEFAULT_RATE = "-10%"
 DEFAULT_OUTPUT_DIR = Path("assets/audio")
+DEFAULT_WORDS_OUTPUT_DIR = Path("assets/audio/words")
 
 # (letter_id, spoken_persian_text)
 # Uses natural Persian spellings for the letter names so the neural voice
@@ -65,21 +69,62 @@ LETTERS: list[tuple[str, str]] = [
     ("ye", "یِه"),
 ]
 
+# (word_id, vocalized_persian_text)
+WORDS: list[tuple[str, str]] = [
+    ("ab", "آب"),
+    ("baba", "بابا"),
+    ("nan", "نان"),
+    ("bad", "باد"),
+    ("tut", "توت"),
+    ("gol", "گُل"),
+    ("shab", "شَب"),
+    ("mah", "ماه"),
+    ("sib", "سیب"),
+    ("fil", "فیل"),
+    ("miz", "میز"),
+    ("bagh", "باغ"),
+    ("pedar", "پِدَر"),
+    ("madar", "مادَر"),
+    ("dast", "دَست"),
+    ("chatr", "چَتر"),
+    ("zorrat", "ذُرَت"),
+    ("zheleh", "ژِله"),
+    ("howz", "حوض"),
+    ("zarf", "ظَرف"),
+    ("komak", "کُمَک"),
+    ("ketab", "کِتاب"),
+    ("khaneh", "خانِه"),
+    ("mahi", "ماهی"),
+    ("gorbeh", "گُربِه"),
+    ("anar", "اَنار"),
+    ("jujeh", "جوجِه"),
+    ("tuti", "طوطی"),
+    ("qashoq", "قاشُق"),
+    ("mosallas", "مُثَلَّث"),
+    ("eynak", "عینَک"),
+    ("derakht", "دِرَخت"),
+    ("baran", "باران"),
+    ("setareh", "سِتارِه"),
+    ("sabun", "صابون"),
+    ("salam", "سَلام"),
+]
 
-async def synthesize_letter(
-    letter_id: str,
+
+async def synthesize_item(
+    item_id: str,
     text: str,
     output_dir: Path,
     voice: str,
     rate: str,
 ) -> Path:
-    out_path = output_dir / f"{letter_id}.mp3"
+    out_path = output_dir / f"{item_id}.mp3"
     communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
     await communicate.save(str(out_path))
     return out_path
 
 
-async def generate_all(
+async def generate_batch(
+    items: list[tuple[str, str]],
     output_dir: Path,
     voice: str,
     rate: str,
@@ -87,22 +132,22 @@ async def generate_all(
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     selected = [
-        (letter_id, text)
-        for letter_id, text in LETTERS
-        if only is None or letter_id in only
+        (item_id, text)
+        for item_id, text in items
+        if only is None or item_id in only
     ]
     if not selected:
-        raise SystemExit(f"No matching letter IDs in --only: {sorted(only or [])}")
+        raise SystemExit(f"No matching IDs in --only: {sorted(only or [])}")
 
-    for idx, (letter_id, text) in enumerate(selected, start=1):
-        out_path = await synthesize_letter(letter_id, text, output_dir, voice, rate)
+    for idx, (item_id, text) in enumerate(selected, start=1):
+        out_path = await synthesize_item(item_id, text, output_dir, voice, rate)
         size_kb = out_path.stat().st_size / 1024
-        print(f"[{idx:02d}/{len(selected):02d}] {letter_id:8s} ({text}) -> {out_path} ({size_kb:.1f} KB)")
+        print(f"[{idx:02d}/{len(selected):02d}] {item_id:10s} ({text}) -> {out_path} ({size_kb:.1f} KB)")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Generate Persian neural TTS MP3s for all 32 letters."
+        description="Generate Persian neural TTS MP3s for letters and/or words."
     )
     parser.add_argument(
         "--voice",
@@ -118,12 +163,28 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         type=Path,
         default=DEFAULT_OUTPUT_DIR,
-        help=f"Destination folder for MP3 files (default: {DEFAULT_OUTPUT_DIR}).",
+        help=f"Destination folder for letter MP3 files (default: {DEFAULT_OUTPUT_DIR}).",
+    )
+    parser.add_argument(
+        "--words-output-dir",
+        type=Path,
+        default=DEFAULT_WORDS_OUTPUT_DIR,
+        help=f"Destination folder for word MP3 files (default: {DEFAULT_WORDS_OUTPUT_DIR}).",
+    )
+    parser.add_argument(
+        "--words",
+        action="store_true",
+        help="Generate word audio MP3s instead of letter audio MP3s.",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Generate both letter and word audio MP3s.",
     )
     parser.add_argument(
         "--only",
         nargs="+",
-        help="Optional list of letter IDs to regenerate (e.g. --only alef be pe).",
+        help="Optional list of IDs to regenerate (e.g. --only alef be, or --words --only ab komak).",
     )
     return parser.parse_args()
 
@@ -133,7 +194,17 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     args = parse_args()
     only = set(args.only) if args.only else None
-    asyncio.run(generate_all(args.output_dir, args.voice, args.rate, only=only))
+
+    async def _run() -> None:
+        if args.all:
+            await generate_batch(LETTERS, args.output_dir, args.voice, args.rate, only=only)
+            await generate_batch(WORDS, args.words_output_dir, args.voice, args.rate, only=only)
+        elif args.words:
+            await generate_batch(WORDS, args.words_output_dir, args.voice, args.rate, only=only)
+        else:
+            await generate_batch(LETTERS, args.output_dir, args.voice, args.rate, only=only)
+
+    asyncio.run(_run())
 
 
 if __name__ == "__main__":

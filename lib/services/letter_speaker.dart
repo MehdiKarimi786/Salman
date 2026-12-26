@@ -4,9 +4,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/persian_letter.dart';
+import '../models/persian_word.dart';
 import 'letter_speaker_io.dart' if (dart.library.js_interop) 'letter_speaker_web.dart' as impl;
 
-/// Platform-aware pronunciation service for Persian letters.
+/// Platform-aware pronunciation service for Persian letters and words.
 abstract class LetterSpeaker {
   VoidCallback? onStart;
   VoidCallback? onComplete;
@@ -17,12 +18,14 @@ abstract class LetterSpeaker {
 
   Future<void> init();
   Future<void> speak(PersianLetter letter);
+  Future<void> speakWord(PersianWord word);
   Future<void> stop();
   void dispose();
 }
 
-/// Plays bundled Persian neural TTS recordings (`assets/audio/<id>.mp3`) and
-/// falls back to the platform TTS speaker only if asset playback fails.
+/// Plays bundled Persian neural TTS recordings (`assets/audio/<id>.mp3` or
+/// `assets/audio/words/<id>.mp3`) and falls back to the platform TTS speaker
+/// if asset playback fails.
 class _AssetLetterSpeaker extends LetterSpeaker {
   _AssetLetterSpeaker(this._fallback);
 
@@ -62,8 +65,10 @@ class _AssetLetterSpeaker extends LetterSpeaker {
     await _fallback.init();
   }
 
-  @override
-  Future<void> speak(PersianLetter letter) async {
+  Future<void> _playOrFallback(
+    String audioAssetPath,
+    Future<void> Function() fallbackAction,
+  ) async {
     if (_disposed) return;
     if (!_initialized) {
       await init();
@@ -76,7 +81,7 @@ class _AssetLetterSpeaker extends LetterSpeaker {
         onStart?.call();
         await player.stop();
         if (_disposed || token != _playToken) return;
-        await player.play(AssetSource(letter.audioAssetPath));
+        await player.play(AssetSource(audioAssetPath));
         return;
       } catch (_) {
         // Fall through to platform TTS if asset playback fails.
@@ -84,8 +89,16 @@ class _AssetLetterSpeaker extends LetterSpeaker {
     }
 
     if (_disposed || token != _playToken) return;
-    await _fallback.speak(letter);
+    await fallbackAction();
   }
+
+  @override
+  Future<void> speak(PersianLetter letter) =>
+      _playOrFallback(letter.audioAssetPath, () => _fallback.speak(letter));
+
+  @override
+  Future<void> speakWord(PersianWord word) =>
+      _playOrFallback(word.audioAssetPath, () => _fallback.speakWord(word));
 
   @override
   Future<void> stop() async {

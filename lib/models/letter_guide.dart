@@ -3,10 +3,23 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
-/// A single ordered stroke extracted from a letter SVG (`viewBox="0 0 400 400"`).
+/// Semantic role of a guide stroke within a segment.
+enum GuideStrokeKind {
+  /// Primary continuous body stroke (single letter or merged connected segment).
+  body,
+
+  /// Structural secondary mark drawn before dots (e.g. `آ` madda, `ط`/`ظ` vertical stem).
+  mark,
+
+  /// Diagonal bar (`سرکش`) of `ک` or `گ`, drawn after dots in Persian handwriting.
+  sarkesh,
+}
+
+/// A single ordered stroke extracted from an SVG or composed at runtime.
 class GuideStroke {
   final Path path;
   final double strokeWidth;
+  final GuideStrokeKind kind;
   final double totalLength;
   final List<Offset> _points;
   final List<Offset> _tangents;
@@ -15,6 +28,7 @@ class GuideStroke {
   GuideStroke._({
     required this.path,
     required this.strokeWidth,
+    required this.kind,
     required this.totalLength,
     required List<Offset> points,
     required List<Offset> tangents,
@@ -23,7 +37,11 @@ class GuideStroke {
         _tangents = tangents,
         _sampleStep = sampleStep;
 
-  factory GuideStroke.fromPath(Path path, {double strokeWidth = 18.0}) {
+  factory GuideStroke.fromPath(
+    Path path, {
+    double strokeWidth = 18.0,
+    GuideStrokeKind kind = GuideStrokeKind.body,
+  }) {
     const double step = 2.0;
     final List<Offset> points = [];
     final List<Offset> tangents = [];
@@ -55,6 +73,7 @@ class GuideStroke {
     return GuideStroke._(
       path: path,
       strokeWidth: strokeWidth,
+      kind: kind,
       totalLength: total,
       points: points,
       tangents: tangents,
@@ -127,7 +146,7 @@ class GuideStroke {
   }
 }
 
-/// A dot (نقطه) extracted from a letter SVG.
+/// A dot (نقطه) extracted from an SVG or composed into a word guide.
 class GuideDot {
   final Offset center;
   final double radius;
@@ -135,22 +154,112 @@ class GuideDot {
   const GuideDot({required this.center, required this.radius});
 }
 
-/// Complete ordered tracing guide parsed from a `400x400` letter SVG.
-class LetterGuide {
-  static const double viewBoxSize = 400.0;
+/// One ordered phase inside a [GuideSegment] (either a single stroke or a set of dots).
+sealed class GuideStep {
+  const GuideStep();
 
-  final List<GuideStroke> strokes;
+  int get unitCount;
+}
+
+class GuideStrokeStep extends GuideStep {
+  final GuideStroke stroke;
+
+  const GuideStrokeStep(this.stroke);
+
+  @override
+  int get unitCount => 1;
+}
+
+class GuideDotsStep extends GuideStep {
   final List<GuideDot> dots;
 
-  const LetterGuide({required this.strokes, required this.dots});
+  const GuideDotsStep(this.dots);
 
-  bool get isEmpty => strokes.isEmpty && dots.isEmpty;
+  @override
+  int get unitCount => dots.length;
+}
+
+/// A connected handwriting segment (one letter or several joined letters).
+///
+/// Within a word segment, steps follow natural Persian handwriting order:
+/// connected body stroke -> structural marks -> dots (نقطه) -> `ک`/`گ` sarkesh (سرکش).
+class GuideSegment {
+  final List<GuideStep> steps;
+
+  const GuideSegment({required this.steps});
+
+  bool get isEmpty => steps.isEmpty;
+
+  int get unitCount => steps.fold(0, (sum, step) => sum + step.unitCount);
+}
+
+/// Complete ordered tracing guide for either a single `400x400` letter SVG
+/// or a wider runtime-composed Persian word (`viewBoxWidth x 400`).
+class LetterGuide {
+  static const double viewBoxSize = 400.0;
+  static const double baselineY = 270.0;
+
+  final List<GuideSegment> segments;
+  final double viewBoxWidth;
+  final double viewBoxHeight;
+
+  factory LetterGuide({
+    required List<GuideStroke> strokes,
+    required List<GuideDot> dots,
+    double viewBoxWidth = viewBoxSize,
+    double viewBoxHeight = viewBoxSize,
+  }) {
+    final List<GuideStep> steps = [
+      for (final s in strokes) GuideStrokeStep(s),
+      if (dots.isNotEmpty) GuideDotsStep(dots),
+    ];
+    return LetterGuide.fromSegments(
+      segments: steps.isEmpty ? const [] : [GuideSegment(steps: steps)],
+      viewBoxWidth: viewBoxWidth,
+      viewBoxHeight: viewBoxHeight,
+    );
+  }
+
+  const LetterGuide.fromSegments({
+    required this.segments,
+    this.viewBoxWidth = viewBoxSize,
+    this.viewBoxHeight = viewBoxSize,
+  });
+
+  List<GuideStroke> get strokes => [
+        for (final seg in segments)
+          for (final step in seg.steps)
+            if (step is GuideStrokeStep) step.stroke,
+      ];
+
+  List<GuideDot> get dots => [
+        for (final seg in segments)
+          for (final step in seg.steps)
+            if (step is GuideDotsStep) ...step.dots,
+      ];
+
+  bool get isEmpty => segments.every((s) => s.isEmpty);
 
   /// Parses letter body strokes (`stroke="#CFD8DC"`) and dots (`fill="#CFD8DC"`)
   /// directly from an SVG asset string.
   static LetterGuide parseSvg(String svgContent) {
     final List<GuideStroke> strokes = [];
     final List<GuideDot> dots = [];
+
+    double vbWidth = viewBoxSize;
+    double vbHeight = viewBoxSize;
+    final RegExp vbRegex = RegExp(r'viewBox\s*=\s*"([^"]*)"', caseSensitive: false);
+    final String? vbRaw = vbRegex.firstMatch(svgContent)?.group(1);
+    if (vbRaw != null) {
+      final parts = RegExp(r'-?\d+(?:\.\d+)?')
+          .allMatches(vbRaw)
+          .map((m) => double.parse(m.group(0)!))
+          .toList();
+      if (parts.length == 4 && parts[2] > 0 && parts[3] > 0) {
+        vbWidth = parts[2];
+        vbHeight = parts[3];
+      }
+    }
 
     final RegExp tagRegex = RegExp(r'<(path|circle)\b([^>]*)/?>', caseSensitive: false);
     for (final match in tagRegex.allMatches(svgContent)) {
@@ -163,8 +272,12 @@ class LetterGuide {
           final String? d = _attr(attrs, 'd');
           if (d != null && d.trim().isNotEmpty) {
             final double sw = double.tryParse(_attr(attrs, 'stroke-width') ?? '') ?? 18.0;
-            final Path path = _parseSvgPathData(d);
-            final GuideStroke guideStroke = GuideStroke.fromPath(path, strokeWidth: sw);
+            final Path path = parseSvgPathData(d);
+            final GuideStroke guideStroke = GuideStroke.fromPath(
+              path,
+              strokeWidth: sw,
+              kind: strokes.isEmpty ? GuideStrokeKind.body : GuideStrokeKind.mark,
+            );
             if (guideStroke.totalLength > 0) {
               strokes.add(guideStroke);
             }
@@ -183,7 +296,12 @@ class LetterGuide {
       }
     }
 
-    return LetterGuide(strokes: strokes, dots: dots);
+    return LetterGuide(
+      strokes: strokes,
+      dots: dots,
+      viewBoxWidth: vbWidth,
+      viewBoxHeight: vbHeight,
+    );
   }
 
   static String? _attr(String attrs, String name) {
@@ -194,7 +312,7 @@ class LetterGuide {
     return re.firstMatch(attrs)?.group(1);
   }
 
-  static Path _parseSvgPathData(String d) {
+  static Path parseSvgPathData(String d) {
     final Path path = Path();
     final List<String> tokens = RegExp(r'[MLQCZmlqcz]|-?\d+(?:\.\d+)?')
         .allMatches(d)
@@ -291,16 +409,19 @@ class LetterGuide {
   }
 }
 
-/// Forgiving direction-aware guided stroke tracker.
+/// Forgiving direction-aware guided stroke tracker supporting single-letter
+/// guides and multi-segment word guides.
 ///
 /// Even when the learner's mouse or finger drifts away from the exact stroke,
 /// moving in the right general direction within a generous corridor smoothly
-/// fills the letter along its calligraphic path.
+/// fills the path along its calligraphic geometry.
 class GuidedTracingController extends ChangeNotifier {
   LetterGuide? _guide;
-  int _activeStrokeIndex = 0;
+  int _activeSegmentIndex = 0;
+  int _activeStepIndex = 0;
   double _currentStrokeProgress = 0.0;
   final List<int> _filledDotOrder = [];
+  double _toleranceScale = 1.0;
 
   bool _isTracking = false;
   bool _wrongDirection = false;
@@ -311,50 +432,142 @@ class GuidedTracingController extends ChangeNotifier {
   VoidCallback? onCompleted;
 
   LetterGuide? get guide => _guide;
-  int get activeStrokeIndex => _activeStrokeIndex;
+  int get activeSegmentIndex => _activeSegmentIndex;
+  int get activeStepIndex => _activeStepIndex;
   double get currentStrokeProgress => _currentStrokeProgress;
-  Set<int> get filledDotIndices => _filledDotOrder.toSet();
+  Set<int> get activeStepFilledDotIndices => _filledDotOrder.toSet();
   List<Offset> get liveTrail => List.unmodifiable(_liveTrail);
   bool get isWrongDirection => _wrongDirection;
 
-  bool get inDotsPhase =>
-      _guide != null && _activeStrokeIndex >= _guide!.strokes.length && _guide!.dots.isNotEmpty;
+  GuideStep? get activeStep {
+    final g = _guide;
+    if (g == null || _activeSegmentIndex >= g.segments.length) return null;
+    final seg = g.segments[_activeSegmentIndex];
+    if (_activeStepIndex >= seg.steps.length) return null;
+    return seg.steps[_activeStepIndex];
+  }
+
+  GuideStroke? get activeStroke {
+    final step = activeStep;
+    return step is GuideStrokeStep ? step.stroke : null;
+  }
+
+  List<GuideDot> get activeDots {
+    final step = activeStep;
+    return step is GuideDotsStep ? step.dots : const [];
+  }
+
+  bool get inDotsPhase => activeStep is GuideDotsStep;
 
   bool get isCompleted {
     final g = _guide;
     if (g == null || g.isEmpty) return false;
-    return _activeStrokeIndex >= g.strokes.length && _filledDotOrder.length >= g.dots.length;
+    return _activeSegmentIndex >= g.segments.length;
+  }
+
+  /// Total number of completed stroke steps across the guide.
+  int get activeStrokeIndex {
+    final g = _guide;
+    if (g == null) return 0;
+    int count = 0;
+    for (int si = 0; si < g.segments.length; si++) {
+      final seg = g.segments[si];
+      for (int sti = 0; sti < seg.steps.length; sti++) {
+        final bool done =
+            si < _activeSegmentIndex || (si == _activeSegmentIndex && sti < _activeStepIndex);
+        if (done && seg.steps[sti] is GuideStrokeStep) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  /// Global dot indices filled so far across completed steps and the active dots step.
+  Set<int> get filledDotIndices {
+    final g = _guide;
+    if (g == null) return const {};
+    final Set<int> result = {};
+    int globalIdx = 0;
+    for (int si = 0; si < g.segments.length; si++) {
+      final seg = g.segments[si];
+      for (int sti = 0; sti < seg.steps.length; sti++) {
+        final step = seg.steps[sti];
+        if (step is! GuideDotsStep) continue;
+        final bool done =
+            si < _activeSegmentIndex || (si == _activeSegmentIndex && sti < _activeStepIndex);
+        final bool isActive = si == _activeSegmentIndex && sti == _activeStepIndex;
+        for (int di = 0; di < step.dots.length; di++) {
+          if (done || (isActive && _filledDotOrder.contains(di))) {
+            result.add(globalIdx);
+          }
+          globalIdx++;
+        }
+      }
+    }
+    return result;
   }
 
   bool get hasProgress =>
-      _activeStrokeIndex > 0 || _currentStrokeProgress > 0.0 || _filledDotOrder.isNotEmpty;
+      _activeSegmentIndex > 0 ||
+      _activeStepIndex > 0 ||
+      _currentStrokeProgress > 0.0 ||
+      _filledDotOrder.isNotEmpty;
 
   /// Overall completion fraction in `[0.0, 1.0]`.
   double get progressFraction {
     final g = _guide;
     if (g == null || g.isEmpty) return 0.0;
-    final int totalSteps = g.strokes.length + g.dots.length;
-    if (totalSteps == 0) return 0.0;
-    double done = _activeStrokeIndex.toDouble() + _filledDotOrder.length.toDouble();
-    if (_activeStrokeIndex < g.strokes.length) {
-      final double len = g.strokes[_activeStrokeIndex].totalLength;
-      if (len > 0) {
-        done += (_currentStrokeProgress / len).clamp(0.0, 1.0);
+    int totalUnits = 0;
+    double doneUnits = 0.0;
+
+    for (int si = 0; si < g.segments.length; si++) {
+      final seg = g.segments[si];
+      for (int sti = 0; sti < seg.steps.length; sti++) {
+        final step = seg.steps[sti];
+        final int units = step.unitCount;
+        totalUnits += units;
+
+        if (si < _activeSegmentIndex || (si == _activeSegmentIndex && sti < _activeStepIndex)) {
+          doneUnits += units;
+        } else if (si == _activeSegmentIndex && sti == _activeStepIndex) {
+          if (step is GuideStrokeStep) {
+            final double len = step.stroke.totalLength;
+            if (len > 0) {
+              doneUnits += (_currentStrokeProgress / len).clamp(0.0, 1.0);
+            }
+          } else if (step is GuideDotsStep) {
+            doneUnits += _filledDotOrder.length.toDouble();
+          }
+        }
       }
     }
-    return (done / totalSteps).clamp(0.0, 1.0);
+    if (totalUnits == 0) return 0.0;
+    return (doneUnits / totalUnits).clamp(0.0, 1.0);
   }
 
-  /// Returns the current target frontier point in SVG coordinates, if still active.
+  /// Returns the current target frontier point in SVG coordinates, if on a stroke step.
   Offset? get activeFrontierPoint {
-    final g = _guide;
-    if (g == null || _activeStrokeIndex >= g.strokes.length) return null;
-    return g.strokes[_activeStrokeIndex].pointAt(_currentStrokeProgress);
+    final stroke = activeStroke;
+    if (stroke == null) return null;
+    return stroke.pointAt(_currentStrokeProgress);
   }
 
-  void setGuide(LetterGuide? newGuide) {
+  /// Returns the unit forward tangent at the current frontier point, if on a stroke step.
+  Offset? get activeFrontierTangent {
+    final stroke = activeStroke;
+    if (stroke == null) return null;
+    return stroke.tangentAt(_currentStrokeProgress, window: 14.0);
+  }
+
+  /// Adjusts hit/corridor tolerance when wide words scale down on compact screens.
+  void setToleranceScale(double scale) {
+    _toleranceScale = scale.clamp(1.0, 2.4);
+  }
+
+  void setGuide(LetterGuide? newGuide, {bool notify = true}) {
     _guide = newGuide;
-    _resetInternal(notify: true);
+    _resetInternal(notify: notify);
   }
 
   void clear({bool notify = true}) {
@@ -362,7 +575,8 @@ class GuidedTracingController extends ChangeNotifier {
   }
 
   void _resetInternal({required bool notify}) {
-    _activeStrokeIndex = 0;
+    _activeSegmentIndex = 0;
+    _activeStepIndex = 0;
     _currentStrokeProgress = 0.0;
     _filledDotOrder.clear();
     _isTracking = false;
@@ -370,7 +584,18 @@ class GuidedTracingController extends ChangeNotifier {
     _lastSvgPos = null;
     _liveTrail.clear();
     _notifiedCompletion = false;
+    _skipEmptySegments();
     if (notify) notifyListeners();
+  }
+
+  void _skipEmptySegments() {
+    final g = _guide;
+    if (g == null) return;
+    while (_activeSegmentIndex < g.segments.length &&
+        _activeStepIndex >= g.segments[_activeSegmentIndex].steps.length) {
+      _activeSegmentIndex++;
+      _activeStepIndex = 0;
+    }
   }
 
   void undo() {
@@ -383,11 +608,41 @@ class GuidedTracingController extends ChangeNotifier {
 
     if (_filledDotOrder.isNotEmpty) {
       _filledDotOrder.removeLast();
-    } else if (_activeStrokeIndex < g.strokes.length && _currentStrokeProgress > 0.0) {
+      notifyListeners();
+      return;
+    }
+
+    if (activeStep is GuideStrokeStep && _currentStrokeProgress > 0.0) {
       _currentStrokeProgress = 0.0;
-    } else if (_activeStrokeIndex > 0) {
-      _activeStrokeIndex -= 1;
-      _currentStrokeProgress = 0.0;
+      notifyListeners();
+      return;
+    }
+
+    // Step backward to the previous non-empty step across segments.
+    int segIdx = _activeSegmentIndex;
+    int stepIdx = _activeStepIndex - 1;
+    while (segIdx >= 0) {
+      if (segIdx >= g.segments.length) {
+        segIdx = g.segments.length - 1;
+        stepIdx = segIdx >= 0 ? g.segments[segIdx].steps.length - 1 : -1;
+        continue;
+      }
+      if (stepIdx >= 0) {
+        _activeSegmentIndex = segIdx;
+        _activeStepIndex = stepIdx;
+        _currentStrokeProgress = 0.0;
+        _filledDotOrder.clear();
+        final prevStep = g.segments[segIdx].steps[stepIdx];
+        if (prevStep is GuideDotsStep && prevStep.dots.length > 1) {
+          for (int i = 0; i < prevStep.dots.length - 1; i++) {
+            _filledDotOrder.add(i);
+          }
+        }
+        notifyListeners();
+        return;
+      }
+      segIdx--;
+      stepIdx = segIdx >= 0 ? g.segments[segIdx].steps.length - 1 : -1;
     }
     notifyListeners();
   }
@@ -402,18 +657,20 @@ class GuidedTracingController extends ChangeNotifier {
       ..clear()
       ..add(svgPos);
 
-    if (_activeStrokeIndex >= g.strokes.length) {
-      _tryFillNearbyDots(svgPos, tolerance: 52.0);
+    final step = activeStep;
+    if (step is GuideDotsStep) {
+      _tryFillNearbyDots(svgPos, step.dots, tolerance: 52.0 * _toleranceScale);
       notifyListeners();
       return;
     }
 
-    final GuideStroke stroke = g.strokes[_activeStrokeIndex];
+    if (step is! GuideStrokeStep) return;
+    final GuideStroke stroke = step.stroke;
     final double searchMax = math.min(stroke.totalLength, _currentStrokeProgress + 48.0);
     final nearest = stroke.closestSampleInRange(svgPos, _currentStrokeProgress, searchMax);
 
     // Generous lock-on radius so shaky mouse clicks still engage smoothly.
-    if (nearest.error <= 72.0) {
+    if (nearest.error <= 72.0 * _toleranceScale) {
       _isTracking = true;
       if (nearest.distance > _currentStrokeProgress &&
           nearest.distance - _currentStrokeProgress <= 28.0) {
@@ -440,14 +697,15 @@ class GuidedTracingController extends ChangeNotifier {
       _liveTrail.removeAt(0);
     }
 
-    // Dots phase: swiping near any unfilled dot fills it smoothly.
-    if (_activeStrokeIndex >= g.strokes.length) {
-      _tryFillNearbyDots(svgPos, tolerance: 46.0);
+    final step = activeStep;
+    if (step is GuideDotsStep) {
+      _tryFillNearbyDots(svgPos, step.dots, tolerance: 46.0 * _toleranceScale);
       notifyListeners();
       return;
     }
 
-    final GuideStroke stroke = g.strokes[_activeStrokeIndex];
+    if (step is! GuideStrokeStep) return;
+    final GuideStroke stroke = step.stroke;
     final double len = stroke.totalLength;
     final Offset moveDir = delta / stepDist;
 
@@ -456,7 +714,7 @@ class GuidedTracingController extends ChangeNotifier {
     final double winMax = math.min(len, _currentStrokeProgress + 68.0);
     final nearest = stroke.closestSampleInRange(svgPos, winMin, winMax);
 
-    final double corridorLimit = _isTracking ? 110.0 : 86.0;
+    final double corridorLimit = (_isTracking ? 110.0 : 86.0) * _toleranceScale;
     if (nearest.error > corridorLimit) {
       _wrongDirection = false;
       notifyListeners();
@@ -491,7 +749,8 @@ class GuidedTracingController extends ChangeNotifier {
       // only if the chord also aligns with the movement direction.
       final double fwdMax = math.min(len, _currentStrokeProgress + stepDist * 2.0 + 26.0);
       final fwdNearest = stroke.closestSampleInRange(svgPos, _currentStrokeProgress, fwdMax);
-      if (fwdNearest.distance > _currentStrokeProgress && fwdNearest.error <= 52.0) {
+      if (fwdNearest.distance > _currentStrokeProgress &&
+          fwdNearest.error <= 52.0 * _toleranceScale) {
         final Offset chord =
             stroke.pointAt(fwdNearest.distance) - stroke.pointAt(_currentStrokeProgress);
         final double chordLen = chord.distance;
@@ -509,10 +768,11 @@ class GuidedTracingController extends ChangeNotifier {
       _currentStrokeProgress =
           math.min(len, math.min(candidate, _currentStrokeProgress + maxStep));
 
-      // Auto-snap completion once the learner reaches the final ~10% of the stroke.
-      if (_currentStrokeProgress >= len * 0.90 || (len - _currentStrokeProgress) <= 16.0) {
+      // Auto-snap completion once the learner reaches the final portion of the stroke.
+      final double snapThreshold = math.max(len * 0.90, len - 16.0);
+      if (_currentStrokeProgress >= snapThreshold || (len - _currentStrokeProgress) <= 16.0) {
         _currentStrokeProgress = len;
-        _advanceStroke();
+        _advanceStep();
       }
     } else if (dotNow <= -0.35 && dotAhead <= -0.20) {
       _wrongDirection = true;
@@ -529,29 +789,33 @@ class GuidedTracingController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _advanceStroke() {
-    _activeStrokeIndex += 1;
+  void _advanceStep() {
+    _activeStepIndex += 1;
     _currentStrokeProgress = 0.0;
+    _filledDotOrder.clear();
     _isTracking = false;
     _wrongDirection = false;
     _liveTrail.clear();
+    _skipEmptySegments();
     _checkCompletion();
   }
 
-  void _tryFillNearbyDots(Offset svgPos, {required double tolerance}) {
-    final g = _guide;
-    if (g == null) return;
+  void _tryFillNearbyDots(
+    Offset svgPos,
+    List<GuideDot> dots, {
+    required double tolerance,
+  }) {
     bool changed = false;
-    for (int i = 0; i < g.dots.length; i++) {
+    for (int i = 0; i < dots.length; i++) {
       if (_filledDotOrder.contains(i)) continue;
-      final GuideDot dot = g.dots[i];
-      if ((svgPos - dot.center).distance <= math.max(dot.radius + 36.0, tolerance)) {
+      final GuideDot dot = dots[i];
+      if ((svgPos - dot.center).distance <= math.max(dot.radius + 36.0 * _toleranceScale, tolerance)) {
         _filledDotOrder.add(i);
         changed = true;
       }
     }
-    if (changed) {
-      _checkCompletion();
+    if (changed && _filledDotOrder.length >= dots.length) {
+      _advanceStep();
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/letter_guide.dart';
 
 class TracingCanvas extends StatefulWidget {
-  final String svgAssetPath;
+  final String? svgAssetPath;
+  final LetterGuide? composedGuide;
   final String fallbackCharacter;
   final List<List<Offset>> strokes;
   final Color strokeColor;
@@ -17,7 +20,8 @@ class TracingCanvas extends StatefulWidget {
 
   const TracingCanvas({
     super.key,
-    required this.svgAssetPath,
+    this.svgAssetPath,
+    this.composedGuide,
     required this.fallbackCharacter,
     required this.strokes,
     required this.strokeColor,
@@ -37,18 +41,44 @@ class _TracingCanvasState extends State<TracingCanvas> {
   int _loadGeneration = 0;
   int? _activePointerId;
 
+  bool get _isComposedMode => widget.composedGuide != null;
+
   @override
   void initState() {
     super.initState();
-    _loadSvgAsset(widget.svgAssetPath);
+    _syncGuideSource();
   }
 
   @override
   void didUpdateWidget(covariant TracingCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.svgAssetPath != widget.svgAssetPath) {
+    if (oldWidget.composedGuide != widget.composedGuide ||
+        oldWidget.svgAssetPath != widget.svgAssetPath) {
       _activePointerId = null;
-      _loadSvgAsset(widget.svgAssetPath);
+      _syncGuideSource();
+    }
+  }
+
+  void _syncGuideSource() {
+    if (widget.composedGuide != null) {
+      ++_loadGeneration;
+      _hasSvgAsset = false;
+      final guide = widget.composedGuide!;
+      final LetterGuide? target = guide.isEmpty ? null : guide;
+      if (!identical(widget.guidedController?.guide, target)) {
+        widget.guidedController?.setGuide(target, notify: false);
+      }
+      return;
+    }
+    final path = widget.svgAssetPath;
+    if (path != null && path.isNotEmpty) {
+      _loadSvgAsset(path);
+    } else {
+      ++_loadGeneration;
+      _hasSvgAsset = false;
+      if (widget.guidedController?.guide != null) {
+        widget.guidedController?.setGuide(null, notify: false);
+      }
     }
   }
 
@@ -78,7 +108,9 @@ class _TracingCanvasState extends State<TracingCanvas> {
   @override
   Widget build(BuildContext context) {
     final GuidedTracingController? controller = widget.guidedController;
-    final bool useGuided = widget.guidedMode && _hasSvgAsset && controller != null;
+    final bool hasGuideSource =
+        _isComposedMode ? (widget.composedGuide != null && !widget.composedGuide!.isEmpty) : _hasSvgAsset;
+    final bool useGuided = widget.guidedMode && hasGuideSource && controller != null;
 
     return Container(
       width: double.infinity,
@@ -103,12 +135,24 @@ class _TracingCanvasState extends State<TracingCanvas> {
             final double rawHeight = constraints.maxHeight - canvasPadding * 2;
             final double innerWidth = rawWidth > 0 ? rawWidth : 0.0;
             final double innerHeight = rawHeight > 0 ? rawHeight : 0.0;
-            final double svgSize = innerWidth < innerHeight ? innerWidth : innerHeight;
-            final double svgLeft = (constraints.maxWidth - svgSize) / 2;
-            final double svgTop = (constraints.maxHeight - svgSize) / 2;
-            final double scale = svgSize / LetterGuide.viewBoxSize;
-            // All letter SVGs use viewBox 0 0 400 400 with the writing baseline at y = 270.
-            final double baselineTop = svgTop + svgSize * (270.0 / LetterGuide.viewBoxSize);
+
+            final LetterGuide? activeGuide = widget.composedGuide ?? controller?.guide;
+            final double vbWidth = activeGuide?.viewBoxWidth ?? LetterGuide.viewBoxSize;
+            final double vbHeight = activeGuide?.viewBoxHeight ?? LetterGuide.viewBoxSize;
+
+            final double scaleX = vbWidth > 0 ? innerWidth / vbWidth : 0.0;
+            final double scaleY = vbHeight > 0 ? innerHeight / vbHeight : 0.0;
+            final double scale = math.min(scaleX, scaleY);
+            final double svgWidth = vbWidth * scale;
+            final double svgHeight = vbHeight * scale;
+            final double svgLeft = (constraints.maxWidth - svgWidth) / 2;
+            final double svgTop = (constraints.maxHeight - svgHeight) / 2;
+            // All letter SVGs and composed words share the writing baseline at y = 270.
+            final double baselineTop = svgTop + LetterGuide.baselineY * scale;
+
+            if (useGuided && scale > 0) {
+              controller.setToleranceScale(scale < 0.7 ? (0.7 / scale) : 1.0);
+            }
 
             return MouseRegion(
               cursor: SystemMouseCursors.precise,
@@ -161,14 +205,14 @@ class _TracingCanvasState extends State<TracingCanvas> {
                         color: Colors.teal.withValues(alpha: 0.25),
                       ),
                     ),
-                    if (_hasSvgAsset)
+                    if (!_isComposedMode && _hasSvgAsset && widget.svgAssetPath != null)
                       SvgPicture.asset(
-                        widget.svgAssetPath,
-                        width: svgSize,
-                        height: svgSize,
+                        widget.svgAssetPath!,
+                        width: svgWidth,
+                        height: svgHeight,
                         fit: BoxFit.contain,
                       )
-                    else
+                    else if (!hasGuideSource)
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Padding(
@@ -196,6 +240,8 @@ class _TracingCanvasState extends State<TracingCanvas> {
                               svgLeft: svgLeft,
                               svgTop: svgTop,
                               scale: scale,
+                              drawBaseGuide: _isComposedMode,
+                              drawDirectionalArrow: _isComposedMode,
                             ),
                           );
                         },
@@ -221,11 +267,15 @@ class _TracingCanvasState extends State<TracingCanvas> {
 }
 
 class _GuidedTracingPainter extends CustomPainter {
+  static const Color _guideGray = Color(0xFFCFD8DC);
+
   final GuidedTracingController controller;
   final Color strokeColor;
   final double svgLeft;
   final double svgTop;
   final double scale;
+  final bool drawBaseGuide;
+  final bool drawDirectionalArrow;
 
   _GuidedTracingPainter({
     required this.controller,
@@ -233,6 +283,8 @@ class _GuidedTracingPainter extends CustomPainter {
     required this.svgLeft,
     required this.svgTop,
     required this.scale,
+    required this.drawBaseGuide,
+    required this.drawDirectionalArrow,
   });
 
   @override
@@ -244,6 +296,39 @@ class _GuidedTracingPainter extends CustomPainter {
     canvas.translate(svgLeft, svgTop);
     canvas.scale(scale, scale);
 
+    final int activeSegIdx = controller.activeSegmentIndex;
+    final int activeStepIdx = controller.activeStepIndex;
+
+    // 0. For runtime-composed guides (words), paint the light-gray base outline & dots.
+    if (drawBaseGuide) {
+      final Paint baseStrokePaint = Paint()
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke
+        ..isAntiAlias = true;
+      final Paint baseDotPaint = Paint()
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true;
+
+      for (int si = 0; si < guide.segments.length; si++) {
+        final double opacity =
+            (guide.segments.length > 1 && si > activeSegIdx) ? 0.55 : 1.0;
+        baseStrokePaint.color = _guideGray.withValues(alpha: opacity);
+        baseDotPaint.color = _guideGray.withValues(alpha: opacity);
+
+        for (final step in guide.segments[si].steps) {
+          if (step is GuideStrokeStep) {
+            baseStrokePaint.strokeWidth = step.stroke.strokeWidth;
+            canvas.drawPath(step.stroke.path, baseStrokePaint);
+          } else if (step is GuideDotsStep) {
+            for (final dot in step.dots) {
+              canvas.drawCircle(dot.center, dot.radius, baseDotPaint);
+            }
+          }
+        }
+      }
+    }
+
     final Paint fillStrokePaint = Paint()
       ..color = strokeColor
       ..strokeCap = StrokeCap.round
@@ -251,36 +336,49 @@ class _GuidedTracingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..isAntiAlias = true;
 
-    // 1. Draw completed strokes in full smooth calligraphic shape.
-    final int activeIdx = controller.activeStrokeIndex;
-    for (int i = 0; i < activeIdx && i < guide.strokes.length; i++) {
-      final GuideStroke stroke = guide.strokes[i];
-      fillStrokePaint.strokeWidth = stroke.strokeWidth;
-      canvas.drawPath(stroke.path, fillStrokePaint);
-    }
-
-    // 2. Draw partially filled active stroke smoothly up to current progress.
-    if (activeIdx < guide.strokes.length && controller.currentStrokeProgress > 0) {
-      final GuideStroke active = guide.strokes[activeIdx];
-      fillStrokePaint.strokeWidth = active.strokeWidth;
-      final Path partial = active.extractUpTo(controller.currentStrokeProgress);
-      canvas.drawPath(partial, fillStrokePaint);
-    }
-
-    // 3. Draw filled dots.
-    final Set<int> filledDots = controller.filledDotIndices;
     final Paint dotFillPaint = Paint()
       ..color = strokeColor
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
-    for (final int idx in filledDots) {
-      if (idx < guide.dots.length) {
-        final GuideDot dot = guide.dots[idx];
-        canvas.drawCircle(dot.center, dot.radius + 0.5, dotFillPaint);
+
+    final Set<int> activeFilledDots = controller.activeStepFilledDotIndices;
+
+    // 1. Draw completed steps & partially filled active step across all segments.
+    for (int si = 0; si < guide.segments.length; si++) {
+      final GuideSegment seg = guide.segments[si];
+      for (int sti = 0; sti < seg.steps.length; sti++) {
+        final GuideStep step = seg.steps[sti];
+        final bool isDone =
+            si < activeSegIdx || (si == activeSegIdx && sti < activeStepIdx);
+        final bool isActive = si == activeSegIdx && sti == activeStepIdx;
+
+        if (isDone) {
+          if (step is GuideStrokeStep) {
+            fillStrokePaint.strokeWidth = step.stroke.strokeWidth;
+            canvas.drawPath(step.stroke.path, fillStrokePaint);
+          } else if (step is GuideDotsStep) {
+            for (final dot in step.dots) {
+              canvas.drawCircle(dot.center, dot.radius + 0.5, dotFillPaint);
+            }
+          }
+        } else if (isActive) {
+          if (step is GuideStrokeStep && controller.currentStrokeProgress > 0) {
+            fillStrokePaint.strokeWidth = step.stroke.strokeWidth;
+            final Path partial = step.stroke.extractUpTo(controller.currentStrokeProgress);
+            canvas.drawPath(partial, fillStrokePaint);
+          } else if (step is GuideDotsStep) {
+            for (final int di in activeFilledDots) {
+              if (di < step.dots.length) {
+                final GuideDot dot = step.dots[di];
+                canvas.drawCircle(dot.center, dot.radius + 0.5, dotFillPaint);
+              }
+            }
+          }
+        }
       }
     }
 
-    // 4. Draw subtle target indicator on the active start/frontier point or unfilled dots.
+    // 2. Draw subtle target indicator on the active start/frontier point or unfilled dots.
     if (!controller.isCompleted) {
       final Offset? frontier = controller.activeFrontierPoint;
       if (frontier != null) {
@@ -295,6 +393,13 @@ class _GuidedTracingPainter extends CustomPainter {
           ..isAntiAlias = true;
         canvas.drawCircle(frontier, 16.0, haloPaint);
         canvas.drawCircle(frontier, 10.5, ringPaint);
+
+        if (drawDirectionalArrow) {
+          final Offset? tangent = controller.activeFrontierTangent;
+          if (tangent != null && tangent.distance > 1e-3) {
+            _drawDirectionArrow(canvas, frontier, tangent, strokeColor);
+          }
+        }
       } else if (controller.inDotsPhase) {
         final Paint dotHaloPaint = Paint()
           ..color = Colors.deepOrange.withValues(alpha: 0.20)
@@ -305,17 +410,18 @@ class _GuidedTracingPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
           ..isAntiAlias = true;
-        for (int i = 0; i < guide.dots.length; i++) {
-          if (filledDots.contains(i)) continue;
-          final GuideDot dot = guide.dots[i];
+        final List<GuideDot> dots = controller.activeDots;
+        for (int i = 0; i < dots.length; i++) {
+          if (activeFilledDots.contains(i)) continue;
+          final GuideDot dot = dots[i];
           canvas.drawCircle(dot.center, dot.radius + 8.0, dotHaloPaint);
           canvas.drawCircle(dot.center, dot.radius + 3.0, dotRingPaint);
         }
       }
     }
 
-    // 5. Draw subtle faint live trail under the pointer so mouse movement feels tactile,
-    //    without cluttering the filled letter once the mouse button is released.
+    // 3. Draw subtle faint live trail under the pointer so mouse movement feels tactile,
+    //    without cluttering the filled path once the pointer is released.
     final List<Offset> trail = controller.liveTrail;
     if (trail.length > 1) {
       final Color trailColor = controller.isWrongDirection
@@ -339,6 +445,29 @@ class _GuidedTracingPainter extends CustomPainter {
       canvas.drawPath(trailPath, trailPaint);
     }
 
+    canvas.restore();
+  }
+
+  void _drawDirectionArrow(Canvas canvas, Offset origin, Offset tangent, Color color) {
+    final double angle = math.atan2(tangent.dy, tangent.dx);
+    final Paint arrowPaint = Paint()
+      ..color = color.withValues(alpha: 0.90)
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+
+    canvas.save();
+    canvas.translate(origin.dx, origin.dy);
+    canvas.rotate(angle);
+    final Path arrow = Path()
+      ..moveTo(16.0, 0.0)
+      ..lineTo(34.0, 0.0)
+      ..moveTo(27.5, -6.0)
+      ..lineTo(35.0, 0.0)
+      ..lineTo(27.5, 6.0);
+    canvas.drawPath(arrow, arrowPaint);
     canvas.restore();
   }
 

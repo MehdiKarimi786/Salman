@@ -1,6 +1,7 @@
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../models/persian_letter.dart';
+import '../models/persian_word.dart';
 import 'letter_speaker.dart';
 
 class _IoLetterSpeaker extends LetterSpeaker {
@@ -41,21 +42,28 @@ class _IoLetterSpeaker extends LetterSpeaker {
     }
   }
 
-  @override
-  Future<void> speak(PersianLetter letter) async {
+  Future<void> _speakText(String persianText, String fallbackText) async {
     if (!_initialized) {
       await init();
     }
     try {
       onStart?.call();
       await _tts.stop();
-      final text = _hasPersianVoice ? letter.name : letter.spokenFallback;
+      final text = _hasPersianVoice ? persianText : fallbackText;
       await _tts.speak(text);
     } catch (e) {
       onError?.call(e.toString());
       onComplete?.call();
     }
   }
+
+  @override
+  Future<void> speak(PersianLetter letter) =>
+      _speakText(letter.name, letter.spokenFallback);
+
+  @override
+  Future<void> speakWord(PersianWord word) =>
+      _speakText(word.vocalized, word.spokenFallback);
 
   @override
   Future<void> stop() async {
