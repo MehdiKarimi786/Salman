@@ -91,7 +91,7 @@ WORDS: list[tuple[str, str]] = [
     ("chatr", "چَتْر!"),
     ("zorrat", "ذُرَّت"),
     ("zheleh", "ژِله"),
-    ("howz", "هَوْز"),
+    ("howz", "هُزْ!"),
     ("zarf", "ظرف"),
     ("komak", "کُمَک"),
     ("ketab", "کِتاب"),
