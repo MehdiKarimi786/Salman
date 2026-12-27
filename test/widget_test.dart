@@ -45,8 +45,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('About'), findsOneWidget);
-    expect(find.text(AboutInfo.authorName), findsOneWidget);
+    expect(find.text(AboutInfo.appStoryFa), findsOneWidget);
+    expect(find.text(AboutInfo.heyatInstagram), findsOneWidget);
     expect(find.text('Version ${AboutInfo.appVersion}'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text(AboutInfo.authorName),
+      200.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(AboutInfo.authorName), findsOneWidget);
   });
 
   testWidgets('Next and Prev step through supported positions before switching letters', (

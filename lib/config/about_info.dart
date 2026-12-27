@@ -10,6 +10,13 @@ class AboutInfo {
   static const String appDescription =
       'An interactive Persian alphabet and handwriting practice app with '
       'guided stroke tracing and pronunciation.';
+  static const String appStoryFa =
+      'ایده ساخت این اپلیکیشن در سال ۲۰۲۶ و هم‌زمان با تدریس زبان فارسی در '
+      'مجموعه آموزشی هیئت حضرت ولیعصر (عج) در شهر زیندلفینگن آلمان شکل گرفت؛ '
+      'جایی که نیاز دانش‌آموزان به یک ابزار ساده و در دسترس برای یادگیری بهتر '
+      'فارسی، انگیزه اصلی طراحی این نرم‌افزار شد.';
+  static const String heyatNameFa = 'هیئت حضرت ولیعصر (عج)';
+  static const String heyatInstagram = 'https://www.instagram.com/hhvaliasr.aj';
 
   // Your personal / developer details — fill in any fields you want displayed
   static const String authorName = 'Mehdi Karimi';
