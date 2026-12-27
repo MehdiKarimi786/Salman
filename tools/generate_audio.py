@@ -69,7 +69,9 @@ LETTERS: list[tuple[str, str]] = [
     ("ye", "یِه"),
 ]
 
-# (word_id, vocalized_persian_text)
+# (word_id, tts_persian_text)
+# Uses natural Iranian Persian spellings/diacritics so the neural voice
+# articulates every consonant and vowel cleanly without clipping.
 WORDS: list[tuple[str, str]] = [
     ("ab", "آب"),
     ("baba", "بابا"),
@@ -83,14 +85,14 @@ WORDS: list[tuple[str, str]] = [
     ("fil", "فیل"),
     ("miz", "میز"),
     ("bagh", "باغ"),
-    ("pedar", "پِدَر"),
+    ("pedar", "پِدَرر"),
     ("madar", "مادَر"),
     ("dast", "دَست"),
-    ("chatr", "چَتر"),
-    ("zorrat", "ذُرَت"),
+    ("chatr", "چَتْر!"),
+    ("zorrat", "ذُرَّت"),
     ("zheleh", "ژِله"),
-    ("howz", "حوض"),
-    ("zarf", "ظَرف"),
+    ("howz", "هَوْز"),
+    ("zarf", "ظرف"),
     ("komak", "کُمَک"),
     ("ketab", "کِتاب"),
     ("khaneh", "خانِه"),
@@ -99,8 +101,8 @@ WORDS: list[tuple[str, str]] = [
     ("anar", "اَنار"),
     ("jujeh", "جوجِه"),
     ("tuti", "طوطی"),
-    ("qashoq", "قاشُق"),
-    ("mosallas", "مُثَلَّث"),
+    ("qashoq", "قاشُقّ"),
+    ("mosallas", "مُسَلَّس"),
     ("eynak", "عینَک"),
     ("derakht", "دِرَخت"),
     ("baran", "باران"),
@@ -108,6 +110,17 @@ WORDS: list[tuple[str, str]] = [
     ("sabun", "صابون"),
     ("salam", "سَلام"),
 ]
+
+# Optional per-word speaking rate overrides for short or tricky words.
+WORD_RATE_OVERRIDES: dict[str, str] = {
+    "pedar": "-20%",
+    "chatr": "-15%",
+    "zorrat": "-15%",
+    "howz": "-25%",
+    "zarf": "-20%",
+    "qashoq": "-20%",
+    "mosallas": "-15%",
+}
 
 
 async def synthesize_item(
@@ -129,6 +142,7 @@ async def generate_batch(
     voice: str,
     rate: str,
     only: set[str] | None = None,
+    rate_overrides: dict[str, str] | None = None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     selected = [
@@ -139,8 +153,10 @@ async def generate_batch(
     if not selected:
         raise SystemExit(f"No matching IDs in --only: {sorted(only or [])}")
 
+    overrides = rate_overrides or {}
     for idx, (item_id, text) in enumerate(selected, start=1):
-        out_path = await synthesize_item(item_id, text, output_dir, voice, rate)
+        item_rate = overrides.get(item_id, rate)
+        out_path = await synthesize_item(item_id, text, output_dir, voice, item_rate)
         size_kb = out_path.stat().st_size / 1024
         print(f"[{idx:02d}/{len(selected):02d}] {item_id:10s} ({text}) -> {out_path} ({size_kb:.1f} KB)")
 
@@ -198,9 +214,23 @@ def main() -> None:
     async def _run() -> None:
         if args.all:
             await generate_batch(LETTERS, args.output_dir, args.voice, args.rate, only=only)
-            await generate_batch(WORDS, args.words_output_dir, args.voice, args.rate, only=only)
+            await generate_batch(
+                WORDS,
+                args.words_output_dir,
+                args.voice,
+                args.rate,
+                only=only,
+                rate_overrides=WORD_RATE_OVERRIDES,
+            )
         elif args.words:
-            await generate_batch(WORDS, args.words_output_dir, args.voice, args.rate, only=only)
+            await generate_batch(
+                WORDS,
+                args.words_output_dir,
+                args.voice,
+                args.rate,
+                only=only,
+                rate_overrides=WORD_RATE_OVERRIDES,
+            )
         else:
             await generate_batch(LETTERS, args.output_dir, args.voice, args.rate, only=only)
 

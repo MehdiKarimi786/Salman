@@ -451,20 +451,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
+          preferredSize: const Size.fromHeight(64),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: SegmentedButton<PracticeMode>(
-              showSelectedIcon: false,
-              segments: PracticeMode.values.map((m) {
-                return ButtonSegment<PracticeMode>(
-                  value: m,
-                  label: Text('${m.englishLabel} ${m.persianLabel}'),
-                );
-              }).toList(),
-              selected: {_mode},
-              onSelectionChanged: (sel) => _setMode(sel.first),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: _buildModeSwitcher(),
           ),
         ),
       ),
@@ -478,6 +468,45 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 ],
               )
             : _buildPracticeArea(),
+      ),
+    );
+  }
+
+  Widget _buildModeSwitcher() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: PracticeMode.values.map((m) {
+          final bool selected = _mode == m;
+          return Material(
+            color: selected ? Colors.teal.shade700 : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
+              onTap: () => _setMode(m),
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                child: Text(
+                  '${m.englishLabel} ${m.persianLabel}',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                    color: selected ? Colors.white : Colors.grey.shade800,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

@@ -19,7 +19,7 @@ const List<PersianWord> persianWords = [
   PersianWord(id: 'madar', persian: 'مادر', vocalized: 'مادَر', transliteration: 'Mâdar', spokenFallback: 'Maa-dar', meaning: 'Mom'),
   PersianWord(id: 'dast', persian: 'دست', vocalized: 'دَست', transliteration: 'Dast', spokenFallback: 'Dast', meaning: 'Hand'),
   PersianWord(id: 'chatr', persian: 'چتر', vocalized: 'چَتر', transliteration: 'Chatr', spokenFallback: 'Chatr', meaning: 'Umbrella'),
-  PersianWord(id: 'zorrat', persian: 'ذرت', vocalized: 'ذُرَت', transliteration: 'Zorrat', spokenFallback: 'Zor-rat', meaning: 'Corn'),
+  PersianWord(id: 'zorrat', persian: 'ذرت', vocalized: 'ذُرَّت', transliteration: 'Zorrat', spokenFallback: 'Zor-rat', meaning: 'Corn'),
   PersianWord(id: 'zheleh', persian: 'ژله', vocalized: 'ژِله', transliteration: 'Zheleh', spokenFallback: 'Zheh-leh', meaning: 'Jelly'),
   PersianWord(id: 'howz', persian: 'حوض', vocalized: 'حوض', transliteration: 'Howz', spokenFallback: 'Howz', meaning: 'Pond'),
   PersianWord(id: 'zarf', persian: 'ظرف', vocalized: 'ظَرف', transliteration: 'Zarf', spokenFallback: 'Zarf', meaning: 'Bowl'),
