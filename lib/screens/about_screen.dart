@@ -317,11 +317,31 @@ class _AboutScreenState extends State<AboutScreen> {
                                   : null,
                               leading: Icon(entry.icon, color: Colors.teal.shade700),
                               title: Text(entry.label, style: const TextStyle(fontSize: 12)),
-                              subtitle: SelectableText(entry.value),
-                              trailing: IconButton(
-                                tooltip: 'Copy ${entry.label}',
-                                icon: const Icon(Icons.copy_rounded, size: 18),
-                                onPressed: () => _copyField(context, entry.label, entry.value),
+                              subtitle: Text(
+                                entry.value,
+                                style: entry.launchTarget != null
+                                    ? TextStyle(
+                                        color: Colors.teal.shade700,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: Colors.teal.shade700,
+                                      )
+                                    : null,
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (entry.launchTarget != null)
+                                    IconButton(
+                                      tooltip: 'Open ${entry.label}',
+                                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                                      onPressed: () => _openUrl(entry.launchTarget!),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Copy ${entry.label}',
+                                    icon: const Icon(Icons.copy_rounded, size: 18),
+                                    onPressed: () => _copyField(context, entry.label, entry.value),
+                                  ),
+                                ],
                               ),
                             ),
                         ],

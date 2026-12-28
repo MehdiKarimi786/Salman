@@ -50,11 +50,17 @@ void main() {
     expect(find.text('Version ${AboutInfo.appVersion}'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text(AboutInfo.authorName),
+      find.text(AboutInfo.linkedin),
       200.0,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(AboutInfo.authorName), findsOneWidget);
+    expect(find.text(AboutInfo.email), findsOneWidget);
+    expect(find.text(AboutInfo.github), findsOneWidget);
+    expect(find.text(AboutInfo.linkedin), findsOneWidget);
+    expect(find.byTooltip('Open Email'), findsOneWidget);
+    expect(find.byTooltip('Open GitHub'), findsOneWidget);
+    expect(find.byTooltip('Open LinkedIn'), findsOneWidget);
   });
 
   testWidgets('Next and Prev step through supported positions before switching letters', (
