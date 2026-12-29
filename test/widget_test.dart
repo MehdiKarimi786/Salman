@@ -10,6 +10,7 @@ import 'package:salman/main.dart';
 import 'package:salman/models/persian_letter.dart';
 import 'package:salman/screens/exercise_screen.dart';
 import 'package:salman/services/word_guide_composer.dart';
+import 'package:salman/widgets/highlighted_persian_text.dart';
 import 'package:salman/widgets/tracing_canvas.dart';
 
 void main() {
@@ -21,6 +22,15 @@ void main() {
     expect(find.text('Final آخر'), findsOneWidget);
     expect(find.text('Letters حروف'), findsOneWidget);
     expect(find.text('Words کلمات'), findsOneWidget);
+
+    final alef = persianAlphabet.first;
+    final highlightedWidgets = tester
+        .widgetList<HighlightedPersianText>(find.byType(HighlightedPersianText))
+        .toList();
+    expect(
+      highlightedWidgets.map((w) => w.text),
+      containsAll([...alef.exampleWords, alef.exampleSentence]),
+    );
   });
 
   test('All 32 Persian letters have bundled neural audio MP3s', () {

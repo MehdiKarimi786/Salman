@@ -10,6 +10,8 @@ class PersianLetter {
   final String finalForm;
   final bool isNonConnector;
   final bool supportsInitial;
+  final List<String> exampleWords;
+  final String exampleSentence;
 
   const PersianLetter({
     required this.id,
@@ -23,6 +25,8 @@ class PersianLetter {
     required this.finalForm,
     this.isNonConnector = false,
     this.supportsInitial = false,
+    this.exampleWords = const [],
+    this.exampleSentence = '',
   }) : spokenFallback = spokenFallback ?? transliteration;
 
   String getForm(LetterPosition position) {

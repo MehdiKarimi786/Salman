@@ -9,6 +9,7 @@ import '../models/persian_word.dart';
 import '../services/letter_speaker.dart';
 import '../services/persian_shaper.dart';
 import '../services/word_guide_composer.dart';
+import '../widgets/highlighted_persian_text.dart';
 import '../widgets/tracing_canvas.dart';
 import 'about_screen.dart';
 
@@ -593,9 +594,13 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           child: Column(
             children: [
               isWords ? _buildWordHeaderCard(isDone) : _buildLetterHeaderCard(isDone),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              if (!isWords) ...[
+                _buildLetterExamplesCard(),
+                const SizedBox(height: 10),
+              ],
               if (isWords) _buildWordBreakdownStrip() else _buildPositionSelector(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   _colorDot(Colors.teal.shade700),
@@ -710,6 +715,82 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               label: Text('${_currentIndex + 1} / ${persianAlphabet.length}'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLetterExamplesCard() {
+    final letter = _currentLetter;
+    if (letter.exampleWords.isEmpty && letter.exampleSentence.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final highlightColor = Colors.deepOrange.shade700;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.teal.withValues(alpha: 0.22)),
+      ),
+      color: Colors.teal.withValues(alpha: 0.04),
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (letter.exampleWords.isNotEmpty)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: letter.exampleWords.map((word) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.teal.withValues(alpha: 0.25)),
+                      ),
+                      child: HighlightedPersianText(
+                        text: word,
+                        targetLetter: letter,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                        highlightStyle: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: highlightColor,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              if (letter.exampleWords.isNotEmpty && letter.exampleSentence.isNotEmpty)
+                const SizedBox(height: 6),
+              if (letter.exampleSentence.isNotEmpty)
+                HighlightedPersianText(
+                  text: letter.exampleSentence,
+                  targetLetter: letter,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: Colors.black87,
+                    height: 1.5,
+                  ),
+                  highlightStyle: theme.textTheme.bodyLarge?.copyWith(
+                    color: highlightColor,
+                    fontWeight: FontWeight.w800,
+                    height: 1.5,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
